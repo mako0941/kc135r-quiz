@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KC-135R MQF Quiz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f0;color:#1a1a18;min-height:100vh;padding:1.5rem 1rem}
+.wrap{max-width:700px;margin:0 auto}
+
+/* Role selector */
+.role-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:1.5rem;text-align:center}
+.role-title{font-size:24px;font-weight:500}
+.role-sub{font-size:14px;color:#6b6b68}
+.role-cards{display:grid;grid-template-columns:1fr 1fr;gap:1rem;width:100%;max-width:480px}
+.role-card{background:#fff;border:0.5px solid #e0dfd8;border-radius:12px;padding:2rem 1.5rem;cursor:pointer;transition:all .2s;text-align:center}
+.role-card:hover{border-color:#9dbde8;background:#f0f5fc;transform:translateY(-2px)}
+.role-icon{font-size:40px;margin-bottom:.75rem}
+.role-name{font-size:17px;font-weight:500;margin-bottom:.25rem}
+.role-desc{font-size:13px;color:#6b6b68}
+.role-qs{font-size:12px;color:#1a56a0;margin-top:.5rem;font-weight:500}
+
+/* Quiz UI */
+.quiz-header{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem}
+.back-btn{padding:5px 10px;border:0.5px solid #c8c7c0;border-radius:8px;background:#fff;color:#6b6b68;font-size:13px;cursor:pointer}
+.back-btn:hover{background:#f5f4f0}
+.quiz-title{font-size:17px;font-weight:500}
+.quiz-badge{font-size:11px;padding:3px 8px;border-radius:20px;font-weight:500}
+.badge-pilot{background:#e8f0fb;color:#1a56a0}
+.badge-boom{background:#edf7f2;color:#1e6b44}
+
+.section-select{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem}
+.sec-btn{padding:5px 11px;border:0.5px solid #c8c7c0;border-radius:8px;background:#fff;color:#6b6b68;font-size:13px;cursor:pointer;transition:all .15s}
+.sec-btn:hover{border-color:#888;color:#1a1a18}
+.sec-btn.active-pilot{background:#e8f0fb;color:#1a56a0;border-color:#9dbde8}
+.sec-btn.active-boom{background:#edf7f2;color:#1e6b44;border-color:#8ecfaa}
+
+.controls{display:flex;align-items:center;gap:12px;margin-bottom:.75rem}
+.shuffle-label{font-size:13px;color:#6b6b68;display:flex;align-items:center;gap:6px;cursor:pointer}
+.shuffle-label input{cursor:pointer}
+.q-counter{font-size:13px;color:#999;margin-left:auto}
+
+.progress-bar{height:4px;background:#e0dfd8;border-radius:2px;margin-bottom:1.25rem;overflow:hidden}
+.progress-fill-pilot{height:100%;background:#1a56a0;border-radius:2px;transition:width .3s}
+.progress-fill-boom{height:100%;background:#2d8a58;border-radius:2px;transition:width .3s}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1.25rem}
+.stat{background:#fff;border:0.5px solid #e0dfd8;border-radius:8px;padding:.75rem;text-align:center}
+.stat-val{font-size:22px;font-weight:500}
+.stat-lbl{font-size:11px;color:#6b6b68;margin-top:2px}
+
+.q-card{background:#fff;border:0.5px solid #e0dfd8;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1rem}
+.q-meta{font-size:12px;color:#999;margin-bottom:.6rem}
+.q-text{font-size:15px;line-height:1.65;margin-bottom:1.25rem}
+.options{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:0.5px solid #e0dfd8;border-radius:8px;cursor:pointer;transition:all .15s;background:#fff}
+.opt:hover:not(.correct):not(.wrong){border-color:#aaa;background:#fafaf8}
+.opt.correct{border-color:#3a9e6a;background:#edf7f2}
+.opt.wrong{border-color:#d94f4f;background:#fdf0f0}
+.opt-letter{width:22px;height:22px;border-radius:50%;border:0.5px solid #c8c7c0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0;color:#6b6b68}
+.opt.correct .opt-letter{border-color:#3a9e6a;background:#3a9e6a;color:#fff}
+.opt.wrong .opt-letter{border-color:#d94f4f;background:#d94f4f;color:#fff}
+.opt-text{font-size:14px;line-height:1.5;padding-top:1px}
+
+.feedback{margin-top:1rem;padding:.75rem 1rem;border-radius:8px;font-size:13px;line-height:1.6}
+.feedback.correct{background:#edf7f2;color:#1e6b44;border:0.5px solid #a8d9bc}
+.feedback.wrong{background:#fdf0f0;color:#8b2020;border:0.5px solid #f0b8b8}
+.ref{font-size:11px;margin-top:4px;opacity:.75}
+
+.actions{display:flex;gap:8px;margin-top:1rem;align-items:center}
+.btn{padding:8px 16px;border:0.5px solid #c8c7c0;border-radius:8px;background:#fff;color:#1a1a18;font-size:14px;cursor:pointer;transition:all .15s}
+.btn:hover:not(:disabled){background:#f5f4f0}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary-pilot{background:#e8f0fb;color:#1a56a0;border-color:#9dbde8}
+.btn.primary-pilot:hover:not(:disabled){background:#d5e4f7}
+.btn.primary-boom{background:#edf7f2;color:#1e6b44;border-color:#8ecfaa}
+.btn.primary-boom:hover:not(:disabled){background:#d5f0e2}
+.btn.danger{margin-left:auto;color:#6b6b68;font-size:13px}
+
+.end-card{background:#fff;border:0.5px solid #e0dfd8;border-radius:12px;padding:2.5rem 1.5rem;text-align:center}
+.end-score{font-size:56px;font-weight:500;margin:.5rem 0}
+.end-sub{font-size:14px;color:#6b6b68;margin-bottom:1.5rem}
+.end-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+@media(max-width:480px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .role-cards{grid-template-columns:1fr}
+  .section-select .sec-btn{font-size:12px;padding:4px 9px}
+}
+.role-cards-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;width:100%;max-width:680px}
+.badge-bold{background:#f5eafb;color:#6b2fa0}
+.bf-step{display:flex;flex-direction:column;gap:4px;margin-bottom:1rem}
+.bf-step-label{font-size:13px;font-weight:500;color:#1a1a18;margin-bottom:2px}
+.bf-input{width:100%;padding:9px 12px;border:0.5px solid #e0dfd8;border-radius:8px;font-size:14px;font-family:inherit;background:#fff;color:#1a1a18;transition:border-color .15s}
+.bf-input:focus{outline:none;border-color:#888}
+.bf-input.bf-correct{border-color:#3a9e6a;background:#edf7f2;color:#1e6b44}
+.bf-input.bf-wrong{border-color:#d94f4f;background:#fdf0f0;color:#8b2020}
+.bf-answer{font-size:12px;margin-top:3px;color:#1e6b44;display:none}
+.bf-answer.show{display:block}
+.bf-score-bar{height:4px;background:#e0dfd8;border-radius:2px;margin-bottom:1.25rem;overflow:hidden}
+.bf-score-fill{height:100%;background:#6b2fa0;border-radius:2px;transition:width .3s}
+.bf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.25rem}
+@media(max-width:480px){.role-cards-3{grid-template-columns:1fr}}
+
+/* ── DARK MODE ── */
+body.dark{background:#1a1a18;color:#e8e6e0}
+body.dark .role-card{background:#252522;border-color:#3a3a36;color:#e8e6e0}
+body.dark .role-card:hover{background:#2e2e2a;border-color:#6b9fd4}
+body.dark .role-name{color:#e8e6e0}
+body.dark .role-desc{color:#999}
+body.dark .role-qs{color:#7aaed4}
+body.dark .q-card{background:#252522;border-color:#3a3a36}
+body.dark .q-meta{color:#666}
+body.dark .q-text{color:#e8e6e0}
+body.dark .opt{background:#252522;border-color:#3a3a36;color:#e8e6e0}
+body.dark .opt:hover:not(.correct):not(.wrong){background:#2e2e2a;border-color:#666}
+body.dark .stat{background:#252522;border-color:#3a3a36}
+body.dark .stat-val{color:#e8e6e0}
+body.dark .stat-lbl{color:#888}
+body.dark .btn{background:#252522;border-color:#3a3a36;color:#e8e6e0}
+body.dark .btn:hover:not(:disabled){background:#2e2e2a}
+body.dark .btn.primary-pilot{background:#1a3a5c;color:#7aaed4;border-color:#2a5a8c}
+body.dark .btn.primary-pilot:hover:not(:disabled){background:#1e4570}
+body.dark .btn.primary-boom{background:#1a3a28;color:#6abf8a;border-color:#2a5a3c}
+body.dark .btn.primary-boom:hover:not(:disabled){background:#1e4530}
+body.dark .btn.danger{color:#888}
+body.dark .back-btn{background:#252522;border-color:#3a3a36;color:#aaa}
+body.dark .back-btn:hover{background:#2e2e2a}
+body.dark .sec-btn{background:#252522;border-color:#3a3a36;color:#aaa}
+body.dark .sec-btn:hover{border-color:#888;color:#e8e6e0}
+body.dark .sec-btn.active-pilot{background:#1a3a5c;color:#7aaed4;border-color:#2a5a8c}
+body.dark .sec-btn.active-boom{background:#1a3a28;color:#6abf8a;border-color:#2a5a3c}
+body.dark .progress-bar{background:#333}
+body.dark .bf-score-bar{background:#333}
+body.dark .end-card{background:#252522;border-color:#3a3a36}
+body.dark .end-sub{color:#888}
+body.dark .feedback.correct{background:#1a3a28;color:#6abf8a;border-color:#2a5a3c}
+body.dark .feedback.wrong{background:#3a1a1a;color:#e07070;border-color:#6a2a2a}
+body.dark .bf-input{background:#252522;border-color:#3a3a36;color:#e8e6e0}
+body.dark .bf-input:focus{border-color:#888}
+body.dark .bf-input.bf-correct{background:#1a3a28;color:#6abf8a;border-color:#2a5a3c}
+body.dark .bf-input.bf-wrong{background:#3a1a1a;color:#e07070;border-color:#6a2a2a}
+body.dark .bf-answer{color:#6abf8a}
+body.dark .bf-step-label{color:#e8e6e0}
+body.dark .role-title{color:#e8e6e0}
+body.dark .role-sub{color:#888}
+body.dark .quiz-title{color:#e8e6e0}
+body.dark .q-counter{color:#666}
+body.dark .shuffle-label{color:#888}
+/* toggle button */
+#theme-toggle{position:fixed;bottom:1.25rem;right:1.25rem;width:38px;height:38px;border-radius:50%;border:0.5px solid #c8c7c0;background:#fff;cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center;z-index:999;transition:all .2s;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+#theme-toggle:hover{transform:scale(1.1)}
+body.dark #theme-toggle{background:#252522;border-color:#3a3a36}
+</style>
+</head>
+<body>
+<button id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">&#9790;</button>
+<div class="wrap" id="app"></div>
+<script>
+// ── PILOT QUESTIONS ──────────────────────────────────────────────────────────
+const PILOT_SECTIONS=[
+  "All","General","Ground Ops","Taxi","Takeoff","Departure",
+  "Air Refueling","Oceanic","Descent","Landing","Receiver AAR"
+];
+const PILOT_QS=[
+  {n:1,s:"General",q:"Pilots shall not exchange seats during flight if only two pilots are aboard the airplane.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 4-2, Warning"},
+  {n:2,s:"General",q:"Verbal coordination between applicable crewmembers will be required when:",o:["Control of the airplane is transferred between pilot and copilot or when an autopilot mode or axis is engaged or disengaged","Repositioning fuel panel valves and switches or when an electrical power source is changed","A crewmember leaves position or leaves interphone or goes on or off oxygen","Any of the above"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 4-2"},
+  {n:3,s:"General",q:"Normal left and right hydraulic system pressure range is ___ to ___ psi.",o:["1000; 3000","2400; 3050","1500; 2800","1971; 2469"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 5-6A"},
+  {n:4,s:"General",q:"Maximum EGT during engine start is ___°C.",o:["870","905","725","930"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 5-3"},
+  {n:5,s:"General",q:"EGT limits: Between ___ is limited to 5 minutes. Between ___ retard throttle. If EGT exceeds ___ shut engine down.",o:["725°C-870°C; 871°C-905°C; 906°C","870°C-905°C; 906°C-930°C; 930°C","725°C-870°C; 906°C-930°C; 930°C","The green arc"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 5-8"},
+  {n:6,s:"General",q:"Normal oil pressure limits are ___ psi. Oil pressure fluctuations of not more than ___ psi total are allowable.",o:["5 – 100; 5","11 – 92; 10","20 – 85; 15","30 – 60; 20"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 5-3"},
+  {n:7,s:"General",q:"Moderate to severe airplane buffeting can occur with simultaneous use of speed brakes and flaps. This buffeting can result in damage or loss of airplane surfaces.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 5-13"},
+  {n:8,s:"General",q:"Because of possible damage due to sonic airflow at certain angles of attack, do not extend flaps above ___ feet pressure altitude.",o:["20,000","15,000","10,000","5,000"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 5-13"},
+  {n:9,s:"General",q:"The takeoff and emergency procedures portion will be reviewed either just prior to ___.",o:["Stepping to Aircraft","Engine Start","Takeoff","B or C"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-2"},
+  {n:10,s:"General",q:"Based on ___, the aircraft commander may elect single pilot preflight operations.",o:["Operational Need","Mission Requirements","Personal Preference","A or B"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-2"},
+  {n:11,s:"General",q:"All crewmembers will inform the pilot when checking off and/or on interphone and will be on interphone during:",o:["All ground operations (including engine starts) except when accomplishing crew duties that preclude use of interphone","Formation flying, rendezvous and air refueling","Flight under weather conditions and all takeoffs and landings","All of the above"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 4-3"},
+  {n:12,s:"General",q:"Because of the magnitude of interrelated aerodynamic effects, flying two airplanes in close vertical proximity is ___.",o:["Routine","Safe","Not safe","Not recommended"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 5-18, Warning"},
+  {n:13,s:"General",q:"Speed brakes are NOT used during approach and landing flare.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 6-18"},
+  {n:14,s:"General",q:"All snow and ice accumulations of any significant degree must be removed from the airplane surfaces prior to takeoff.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 7-14"},
+  {n:15,s:"Ground Ops",q:"If the ___ is not down and in the detent, ensure that the ___ is installed. Notify the aircraft commander and maintenance personnel immediately.",o:["Flap Handle; Override Crank","Crew Entry Chute Grill; Crew Entry Ladder","Landing Gear Lever; nose gear ground downlock and release handle","Speed Brake Lever; Flight Control Snubbers"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-7, Caution"},
+  {n:16,s:"Ground Ops",q:"The pilot will ensure that no personnel are standing near ___ when pressurizing the left hydraulic system.",o:["Cargo Door","Wheel Well Doors","Main Entry Door","APU Exhaust Doors"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 2-15, Warning"},
+  {n:17,s:"Ground Ops",q:"The copilot ANN DIM switch must be out of the DIM position for the ___ to operate.",o:["Co-Pilot's Annunciator Panel","Side Panel Lighting","Engine Fire Lights","FDR"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-16, Note"},
+  {n:18,s:"Ground Ops",q:"Possible causes of a ___ are engaging the pilot's interphone, pressing the FD ANN TEST button, a cold hydraulic system, low-flow auxiliary pump, and/or use of other hydraulically-actuated systems; in this case the EFAS self-test is ___ indicating a system failure.",o:["Failed EFAS test; correctly","Failed EFAS test; incorrectly","Failed SYD test; not applicable","Failed SYD test; correctly"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 2-22, Note"},
+  {n:19,s:"Ground Ops",q:"Speed Brake Warning horn sounds when lever is pulled back more than ___ degrees out of the full forward position.",o:["5","6","2","4"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-30B"},
+  {n:20,s:"Ground Ops",q:"Proper adjustment of the ___ is especially critical for takeoff, approach, and landing. To prevent inadvertent movement of the seat, ensure the ___ is in the down and latched position.",o:["Seat Belts and Shoulder Harnesses; seat vertical adjustment lever","Seat and Rudder Pedals; seat vertical adjustment lever","Seat and Rudder Pedals; seat horizontal adjustment lever","Seat Belts and Shoulder Harnesses; seat horizontal adjustment lever"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-42, Warning"},
+  {n:21,s:"Ground Ops",q:"If APU with operable generator is not available and external power is not used, the ___ are inoperative until a generator is on the line.",o:["Oil Pressure and Fuel Flow","N1 and N2","Oil Low Pressure Lights and EGT","Instrument"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-62, Notes"},
+  {n:22,s:"Ground Ops",q:"Copilot checks for initial fuel flow peak of ___ pph (before ignition) and approximately ___ pph after ignition. If fuel flow exceeds ___ pph before lightoff, a hot start can occur.",o:["100; 1000; 100","300-680; 900; 680","725; 870; 930","Within the Green Arc"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 2-63, Caution"},
+  {n:23,s:"Ground Ops",q:"For temperatures ___, failure to set the engine start switch to IGNITION may result in engine flameout when the throttles are retarded during taxi.",o:["Colder than normal","At and below 10°C (50°F)","At and below 4°C (40°F)","At and below 0°C (32°F)"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-64, Note"},
+  {n:24,s:"Ground Ops",q:"Items 18 thru 29 of the Starting Engines and Before Taxi checklist may be accomplished while waiting for the ground crew report.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-65, Note"},
+  {n:25,s:"Taxi",q:"Minimum taxiway width is ___ feet.",o:["147","74","75","100"],a:1,ref:"AFMAN 11-2KC-135 Vol 3, Paragraph 5.9.1"},
+  {n:26,s:"Taxi",q:"Do not taxi within ___ feet of obstructions without wing walkers. Do not taxi closer than ___ feet to any obstruction.",o:["10, 25","25, 10","10, 10","25, 25"],a:1,ref:"AFMAN 11-218, Paragraph 3.7"},
+  {n:27,s:"Taxi",q:"Do not operate aircraft within 25 horizontal feet of any obstruction without ___.",o:["Wing walkers","Observing airfield markings","Tower instructions","Follow me vehicle"],a:0,ref:"AFMAN 11-218, Paragraph 3.7"},
+  {n:28,s:"Taxi",q:"Available crewmembers should assist in clearing during:",o:["Taxi operations","Receiver AAR","Any time the aircraft is below 10,000 feet AGL","All of the Above"],a:3,ref:"AFMAN 11-2KC-135 Vol 3, Paragraph 5.6"},
+  {n:29,s:"Taxi",q:"When operating in non-standard formation, flight leaders:",o:["Are required to advise ARTCC on initial contact of separation being used","Ensure wingman echo separation on check in calls with ARTCC","Should indicate non-std formation in remarks section of the flight plan","A and C"],a:3,ref:"AFMAN 11-2KC-135 Vol 3, Paragraph 18.6"},
+  {n:30,s:"Taxi",q:"Marshallers are required to use ___ during night or low visibility conditions.",o:["Whistle","Wands","Illuminated Wands","Fluorescent Wands"],a:2,ref:"AFMAN 11-218, Paragraph 2.3.3"},
+  {n:31,s:"Taxi",q:"Air Force pilots may passively participate in LAHSO. PIC is the final authority whether to takeoff, land or continue a touch-and-go when a merging aircraft has received a LAHSO clearance.",o:["True","False"],a:0,ref:"AFMAN 11-202 Vol 3, Paragraph 18.2"},
+  {n:32,s:"Taxi",q:"When must aircraft anti-collision lights be displayed?",o:["At the pilot's discretion","From sunset to sunrise","From just prior to engine start until after engine shutdown","At all times when electrical power is available"],a:2,ref:"AFMAN 11-218, Paragraph 3.10"},
+  {n:33,s:"Taxi",q:"You are approaching another aircraft on the ground head-on. What should you do?",o:["Keep moving — you have the right-of-way","Alter course to the left to remain well clear, or stop","Alter course to the right to remain well clear, or stop","Execute a 180 degree turn and return to parking"],a:2,ref:"AFMAN 11-218, Paragraph 3.5.1"},
+  {n:34,s:"Taxi",q:"An AC or IP will make all heavyweight landings greater than ___ and landings during emergencies.",o:["200,000 pounds","235,000 pounds","220,000 pounds","None of the above"],a:1,ref:"AFMAN 11-2KC-135 Vol 3, Paragraph 5.4.1"},
+  {n:35,s:"Takeoff",q:"In those situations where runway/taxi conditions or performance considerations are such that safety could be compromised:",o:["A static takeoff should be made","A rolling or static/rolling takeoff should be made","Extreme care should be given to calculating takeoff data","B and C"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-74, Caution"},
+  {n:36,s:"Takeoff",q:"For a takeoff with fuel in any main tank below ___ pounds, open all tank to engine manifold valves. Open line valve when gross weight > ___ lbs. Ensure line valve closed at or below ___ lbs.",o:["Full; 322,500; 5,900","5,000; 180,000; 8,800","10,500; 200,000; 200,000","10,500; 180,000; 235,000"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-75"},
+  {n:37,s:"Takeoff",q:"Engine thrust should be stabilized at a minimum of ___ prior to advancing throttles to the takeoff thrust setting.",o:["20% N1","40% N1","50% N1","Ground Idle"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 2-74, Caution"},
+  {n:38,s:"Takeoff",q:"Uncommanded stabilizer trim input is a safety-of-flight issue. Terminate the mission any time uncommanded stabilizer trim input is encountered.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-74, Warning"},
+  {n:39,s:"Takeoff",q:"If any engine does not reach the charted N1 setting ___, the engine is not providing required rated thrust, and the takeoff shall be aborted.",o:["Upon initial takeoff power setting","Prior to 90 knots","Before S1","Between 40 and 80 knots"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-76A, Warning"},
+  {n:40,s:"Takeoff",q:"Illumination of the amber EGT caution light near or after S1 indicates EGT may be approaching the takeoff limit. This does not indicate an operating limit has been exceeded.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-76A, Note"},
+  {n:41,s:"Takeoff",q:"When throttle No. ___ is advanced near OPEN, the warning horn sounds if the speed brake lever is more than 2 degrees out of full forward, or the flap lever is at or near the 0, 40, or 50 degree detent, or leading edge flaps are not fully extended.",o:["No. 1","No. 2","No. 3","No. 4"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-77"},
+  {n:42,s:"Takeoff",q:"Sudden reversal of rudder direction at high rudder deflections can result in ___.",o:["Failure of the rudder PCU","Failure of the rudder pressure controller","Over-G of the aircraft","Overstressing the vertical fin"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 3-198"},
+  {n:43,s:"Takeoff",q:"If stabilizer trim has moved from setting selected during the TAXI checklist:",o:["Abort the mission","Reset to original setting","Call maintenance","Immediately place stabilizer trim switch to CUT-OFF"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-74, Step 2"},
+  {n:44,s:"Takeoff",q:"If a wind shear loss of ___ knots or more is expected on takeoff, the takeoff shall be delayed if possible.",o:["10","15","20","25"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 7-7"},
+  {n:45,s:"Departure",q:"When the airplane is definitely airborne and a positive rate of climb is established (vertical velocity pointer above zero), retract the landing gear.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-84"},
+  {n:46,s:"Departure",q:"Follow Dash One procedures until reaching ___, obstacle clearance height, or the altitude associated with a departure procedure required climb, whichever is higher.",o:["[BLK 40] 800 feet above the runway","[BLK 45] 2000 feet above the runway","Level off altitude","A and B"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Pages 2-84 and 2-85"},
+  {n:47,s:"Departure",q:"Leave ignition on if engine anti-ice is on. If anti-ice is not required, turn starter switches off ___.",o:["once climb thrust is established","upon reaching 2000 feet","Both A and B","5 minutes after established at cruise altitude"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-89, Step 14"},
+  {n:48,s:"Departure",q:"Do not climb at a speed more than the recommended three engine climbout speed.",o:["True","False"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 2-85, Warning"},
+  {n:49,s:"Departure",q:"Maneuvering at speeds below three engine climbout speed plus ___ knots is not recommended. A bank angle of 30 degrees at climbout speed with flaps down could reduce climb capability by as much as ___ fpm.",o:["10, 200","25, 300","35, 300","50, 400"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-85, Warning"},
+  {n:50,s:"Departure",q:"[Without TCTO 1823] If airplane is to remain in closed traffic after takeoff, climb at a rate of approximately ___ feet per minute.",o:["500","1000","1500","2500"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 2-85"},
+  {n:51,s:"Departure",q:"If engine failure occurs during/immediately after takeoff with inoperative command bars: ___. If after attaining three engine climbout speed: do not reduce airspeed but continue climbing at the speed attained.",o:["Increase thrust to accelerate to enroute climb speed","Climb at Vco + 10","Climb at recommended three-engine climbout speed","Land immediately"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-86, Warning"},
+  {n:52,s:"Departure",q:"Flap retraction in a turn is not recommended. Retracting flaps from 20 degrees to 0 reduces available lateral control and increases initial buffet speed considerably.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-87"},
+  {n:53,s:"Departure",q:"After setting climb thrust, no further throttle adjustment should be necessary during climb if the PMC system is NOT operating.",o:["True","False"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 2-87"},
+  {n:54,s:"Departure",q:"A departure alternate is required if weather is below landing minimums for the lowest suitable approach. To qualify as a departure alternate:",o:["Within 30 minutes flying time, existing weather equal to or better than published approach minimums","Within one hour flying time, better than published mins until end AAR time","Within two hours flying time, at least 500-1 above lowest compatible published approach minimums","A or C"],a:3,ref:"AFI 11-202 Vol 3 AMC Supplement, Paragraph 5.1.1.2.2"},
+  {n:55,s:"Departure",q:"Manual damping of dutch roll is to be accomplished only with ___.",o:["Manual trim","Rudder","Lateral (aileron) control","Elevator"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 3-37"},
+  {n:56,s:"Departure",q:"For an unplanned thunderstorm penetration, use the lower of 280 KIAS or cruise Mach (0.77 to 0.80) and do NOT change the ___.",o:["Autopilot configuration","Stabilizer Trim setting","Route of flight","Steering solutions"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 7-5, Step 1 and Caution"},
+  {n:57,s:"Air Refueling",q:"No HF transmissions are to be made from a tanker or receiver when a receiver is in contact or about to make contact and all HF equipment must be switched to STANDBY/MONITOR where possible.",o:["True","False"],a:0,ref:"ATP-3.3.4.2 Chapter 2, Section V, Paragraph 2.55b"},
+  {n:58,s:"Air Refueling",q:"For all AARs, do not transmit on HF radio when the receiver is within 1/2 NM; this includes datalink — applies to ___ aircraft.",o:["USAF","USN","USAF & USN","Foreign aircraft"],a:3,ref:"ATP-3.3.4.2 US SRD Appendix 8D, Page 8-9, Warning"},
+  {n:59,s:"Air Refueling",q:"Pilots must use extreme care when speed brakes are required for deceleration. Ascertain that the receiver ___ prior to speed brake actuation.",o:["will be established on track","is in the astern position","is in the contact position","will not overrun the tanker"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-176D, Warning"},
+  {n:60,s:"Air Refueling",q:"For airplanes equipped with standard speed booms, if airspeed must be increased above ___ KIAS/.85 Mach, the pilot will notify the boom operator to stow the boom.",o:["325","330","335","340"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-176E, Caution"},
+  {n:61,s:"Air Refueling",q:"During any air refueling requiring indicated airspeed less than 220 KIAS, for dry contacts to preclude fuel siphoning from the forward body tank:",o:["place the A/R manifold to engine manifold valve to CLOSE","minimize the number of requests","keep the center wing to forward body tank valve switches closed","keep the A/R line valve closed"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-90R, Caution"},
+  {n:62,s:"Air Refueling",q:"When the receiver is in or near the contact position, the pilot ___ at the first indication of autopilot malfunction, including an inadvertent autopilot disconnect if accompanied by out-of-trim control forces.",o:["will switch the autopilot attitude source from VG to INU-2","should initiate a breakaway","should start a gentle climb","will initiate a breakaway"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-176F, Warning"},
+  {n:63,s:"Air Refueling",q:"Air refueling for the receiver that required a controlled tension disconnect will be terminated except during fuel emergencies or when continuation is dictated by operational necessity.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 3-42, Caution"},
+  {n:64,s:"Air Refueling",q:"Tankers will establish the applicable contact airspeed before the receiver reaches ___. If tanker is off airspeed by more than ___ knots, the receiver pilot will be informed prior to tanker airspeed changes.",o:["1NM, 5","1NM, 10","Astern, 5","Astern, 10"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-176D, Warning"},
+  {n:65,s:"Air Refueling",q:"Following an inadvertent brute force disconnect, air refueling ___.",o:["may be continued if systems function normally","should be terminated","will be terminated","will be terminated except during fuel emergencies or when dictated by operational necessity"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 3-42, Caution"},
+  {n:66,s:"Air Refueling",q:"The position approximately 50 ft behind and slightly below the tanker boom nozzle where the receiver stabilizes with zero rate of closure before being cleared to the contact position is called:",o:["Astern","Pre-Contact (USAF receivers)","Stabilized","Either A or B"],a:3,ref:"ATP-3.3.4.2 Chapter 1, Section II, Paragraph 1.11"},
+  {n:67,s:"Air Refueling",q:"Tanker responsibilities during a Rendezvous Delta include:",o:["Be at the base AAR altitude","Enter the refueling holding orbit from any direction","Attempt to arrive at least 10 min before the ARCT and establish a left-hand holding pattern using the ARCP as an anchor point","All of the above"],a:3,ref:"ATP-3.3.4.2 Chapter 2, Section I, Paragraph 2.16"},
+  {n:68,s:"Air Refueling",q:"When planning a Rendezvous G, a common track length equivalent to ___ minutes flying time should be planned.",o:["5","10","15","20"],a:2,ref:"ATP-3.3.4.2 Chapter 2, Section I, Paragraph 2.19"},
+  {n:69,s:"Air Refueling",q:"Tankers will only refuel those aircraft listed in ATP-3.3.4.2 and the US SRD or specifically authorized. Receiver aircraft not previously certified must be certified for technical and operational compatibility prior to refueling.",o:["True","False"],a:0,ref:"AFMAN 11-2KC-135 Vol 3, Paragraph 15.6.1"},
+  {n:70,s:"Air Refueling",q:"An altimeter setting of ___ is to be used for AAR operations at or above transition altitude. Tanker crews ___ include the altimeter setting in the RV Initial Call.",o:["QFE, are required","29.92, are required","29.92, are not required","QNH, are not required"],a:1,ref:"ATP-3.3.4.2 Chapter 2, Section 1, Paragraph 2.2"},
+  {n:71,s:"Air Refueling",q:"Tanker pilots should ensure the boom operator notifies receiver pilots when any axis of the autopilot is not used. If a pilot is required to fly autopilot-off for qualification training, the opposing aircraft pilot will be qualified.",o:["True","False"],a:0,ref:"AFMAN 11-2KC-135 Vol 3, Paragraph 15.2.3"},
+  {n:72,s:"Air Refueling",q:"The tanker will note the receiver's distance when ___ through the turn back to the ARCP. The distance to the receiver should be approximately 1/3 of the turn range when ___ through the turn.",o:["1/3rd, halfway","Halfway, 1/3","Halfway, halfway","Beginning, beginning"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-176C"},
+  {n:73,s:"Air Refueling",q:"Tanker aircrew will advise ATC of tanker and receiver end aerial refueling altitude requests at least five (5) minutes prior to AREX.",o:["True","False"],a:0,ref:"JO 7610.4V, Paragraph 10-1-6a.10"},
+  {n:74,s:"Air Refueling",q:"After experiencing two-way communications failure while conducting aerial refueling, tanker aircraft will:",o:["Squawk 7600 for at least two minutes prior to exiting track","Exit at the highest altitude in the clearance for the refueling portion of the flight if no further instructions received","Proceed in accordance with Two-Way Radio Failure procedures in DoD FIH","All of the above"],a:3,ref:"DoD Flight Information Handbook, Two-Way Radio Failure, Page A-7"},
+  {n:75,s:"Air Refueling",q:"Tanker orbit patterns are normally within a rectangle 60 NM long, 25 NM wide with left turns. While established in orbit awaiting receivers, tanker aircraft:",o:["Are automatically cleared down to the IP if needed","Must receive clearance from the box to the IP if airspace is desired","Can change direction of turn if they wish","Must notify ATC if shortening leg lengths"],a:1,ref:"JO 7610.4V, Paragraph 10-2-5, Note"},
+  {n:76,s:"Air Refueling",q:"Closely monitor airplane CG during reverse air refueling, as the aft CG limit can be quickly exceeded when operating at ___ gross weights.",o:["Light","Heavy","Medium","Maximum"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 3-44C, Warning"},
+  {n:77,s:"Oceanic",q:"Routing and altitude(s) of aircraft established on an approved ALTRV must not be changed except in the interest of safety of flight or as outlined in Chapter 3 of JO 7610.4.",o:["True","False"],a:0,ref:"JO 7610.4, Paragraph 3-3-8"},
+  {n:78,s:"Oceanic",q:"To avoid datalink initialization failure, the flight crew ensures that the flight-specific information entered into the aircraft system is the same as the corresponding details filed ___.",o:["On the Form F","In the Aircrew Briefing Guide","By the Copilot","In the flight plan"],a:3,ref:"GOLD Manual, Paragraph 1.2.2.2.3"},
+  {n:79,s:"Oceanic",q:"The flight crew should monitor the forward estimate for oceanic entry. If this changes by ___ minutes or more, unless providing position reports via ADS-C, pass a revised estimate to ATC.",o:["1","2","3","5"],a:2,ref:"North Atlantic Operations and Airspace Manual, Paragraph 5.1.7"},
+  {n:80,s:"Oceanic",q:"For oceanic crossings, aircrew will use ___.",o:["The in-flight guide","Only the MAJCOM Stan/Eval MDS-specific checklist posted on the Aircrew Pubs Sharepoint","Locally generated oceanic checklists","AP1B"],a:1,ref:"AFI 11-202 Vol 3 AMC Supplement, Paragraph 13.5.1.4"},
+  {n:81,s:"Oceanic",q:"If operating on an ALTRV and mission is to be delayed beyond the AVANA time, rescheduling the ALTRV:",o:["Will normally be in 24-hour increments after the original schedule","Is at the discretion of the mission commander","Can be in less than specified time, subject to CARF discretion and approval from affected ARTCC/CERAP/HCF","A or C"],a:3,ref:"JO 7610.4, Paragraph 3-4-4"},
+  {n:82,s:"Oceanic",q:"[Oceanic Plotting Chart] Crews will maintain situational awareness by:",o:["When under radar contact, once every hour annotate waypoint crossing time, FL, and fuel remaining in the CFP","Approximately 10 minutes after passing each oceanic waypoint, or every 500 miles, record and plot the aircraft full position, FL/Altitude and UTC time on the chart","If a revised clearance is received, record and plot the new course on the chart","All of the above"],a:3,ref:"AFI 11-202 Vol 3 AMC Supplement, Paragraphs 13.5.9.1, 13.5.2.2 and 13.5.10"},
+  {n:83,s:"Oceanic",q:"[CPDLC] The lead aircraft will initiate a logon at the correct time. Once in formation, only the lead aircraft will make position reports.",o:["True","False"],a:0,ref:"GOLD Manual, Paragraph 6.4.2"},
+  {n:84,s:"Oceanic",q:"If a logon request has been initiated with incorrect aircraft identification and registration, the logon process will fail. The flight crew will need to ___.",o:["Call Command Post to verify aircraft registration","Transmit AFN logon, then re-transmit with correct identification","Omit AFN logon from checklist","Correct the information and reinitiate the logon request"],a:3,ref:"GOLD Manual, Paragraph 4.2.1.2, Note 1"},
+  {n:85,s:"Oceanic",q:"Approximately ___ minutes after exiting CPDLC and/or ADS-C service areas, the flight crew should ensure there are no active CPDLC or ADS-C connections.",o:["15","30","40","45"],a:0,ref:"GOLD Manual, Paragraph 4.2.5.1"},
+  {n:86,s:"Oceanic",q:"Track-keeping errors in the NAT HLA often occur from Waypoint Insertion Errors, which frequently originate from:",o:["Failure to observe the principles of checking waypoints against the cleared route","Failure to load waypoint information correctly","Failure to cross-check on-board navigation systems","Any combination of the above"],a:3,ref:"North Atlantic Operations and Airspace Manual, Paragraph 5.6.3"},
+  {n:87,s:"Descent",q:"Steep idle thrust approaches, or all approach angles and rates of descent requiring large changes in pitch attitude during the landing flare, will be avoided.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-98, Warning"},
+  {n:88,s:"Descent",q:"For approach purposes, the KC-135R is considered a Category ___ airplane. In cases where speed for a circling approach exceeds 166 knots, Category ___ minima will be applied.",o:["C, D","D, E","D, D","C, C"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 2-94, Note"},
+  {n:89,s:"Descent",q:"A speed brake lever position of less than ___ degrees is not recommended due to a tendency to over-control at these settings.",o:["20","30","40","50"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-91, Note"},
+  {n:90,s:"Descent",q:"For all FMS approaches, at 2 NM prior to the final approach fix ensure system is in the ___ mode, or discontinue the approach.",o:["Terminal, <<terminal>>","Enroute, <<enroute>>","Approach, <<approach>>","Message, <<message>>"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-94, Note"},
+  {n:91,s:"Descent",q:"If multiple instrument approach patterns are flown in the clean configuration, maintain a minimum of ___ until crossing the initial approach fix or turning base leg.",o:["VREF","VREF + 25","VREF + 50","VREF + 70"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-94, Note"},
+  {n:92,s:"Descent",q:"Unless fuel consumption is a factor, hold at ___ for all gross weights up to 170,000 lbs. At gross weights above 170,000 lbs, use ___ as holding speed.",o:["220 KIAS, best endurance plus 10 knots","200 KIAS, 220 KIAS","VREF+50, VREF+25","220 KIAS, best range plus 10 knots"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-91"},
+  {n:93,s:"Descent",q:"Occupants of pilot and copilot seats may remove the shoulder harness during cruise flight, but shall fasten them prior to ___.",o:["Air refueling rendezvous","Descent for landing","A and B","None of the above"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-92, Note"},
+  {n:94,s:"Descent",q:"[Descent] As a minimum, the pilot flying the approach will brief the crew on the transition level, planned descent rate, DH/MDA/VDP, missed approach procedures and assign crew responsibilities ___.",o:["During the full stop landing","If windshear is encountered along the final approach course","While accomplishing a touch and go landing","If an unplanned go-around occurs"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-92, Item 2"},
+  {n:95,s:"Descent",q:"From 500' AGL to the runway, the PF will execute a go-around/missed approach when which parameters are exceeded?",o:["Airspeed: +10/-5 knots from target","Bank Angle: +/- 15 degrees","Rate of Descent: +/- 300 FPM from target","Any of the above"],a:3,ref:"AFI 11-202 Vol 3 AMC Supplement, Paragraphs 18.8.1 – 18.8.3"},
+  {n:96,s:"Descent",q:"During the descent checklist, an accurate check of the hydraulic systems consists of the pilot checking switches and pressure in the left, right, reserve brake and powered rudder systems while the copilot checks electrical power system indicators and hydraulic quantities.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-93"},
+  {n:97,s:"Landing",q:"When landing with less than full flaps, make a normal flare and touchdown at ___.",o:["Threshold speed minus 10 knots","Threshold speed minus 5 knots","VAPP for the applicable flap setting","VREF"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-99, Warning"},
+  {n:98,s:"Landing",q:"Application of brakes by the ___ during landing ground roll may override the antiskid brake system and lock the airplane brakes.",o:["Pilot, Co-Pilot","Pilot, Pilot","Co-Pilot, Pilot","Co-Pilot, Co-Pilot"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-99, Caution"},
+  {n:99,s:"Landing",q:"Engine acceleration from ground idle to touch and go target thrust may require up to 20 seconds. Consider aborting the takeoff if the engines go to ground idle.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-107, Warning"},
+  {n:100,s:"Landing",q:"Touchdown with a crab angle and wings level may result in a rapid rising of the ___ wing and may cause the ___ engine nacelles to drag on the runway.",o:["Upwind, Upwind","Downwind, Downwind","Downwind, Upwind","Upwind, Downwind"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-99, Caution"},
+  {n:101,s:"Landing",q:"Do not allow the bank angle at touchdown (4 to 6 degrees pitch attitude) to exceed ___ degrees due to possibility of dragging an outboard engine nacelle.",o:["4","6","8","9"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-99, Caution"},
+  {n:102,s:"Landing",q:"During landing ground roll, do not allow airplane to bank beyond ___ degrees due to possibility of dragging an engine nacelle.",o:["4","6","8","9"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-99, Caution"},
+  {n:103,s:"Landing",q:"Prior to initiating turns, visually check for other traffic. The first turn should not be initiated until:",o:["Reaching minimum traffic pattern speed","A safe altitude","Passing the end of the runway","All of the above"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 2-100, Warning"},
+  {n:104,s:"Landing",q:"Remove crab ___, maintaining a slight wing low attitude into the wind, as necessary to counteract drift.",o:["Over the threshold","Prior to touchdown","When pulling power","Prior to the threshold"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 2-99"},
+  {n:105,s:"Landing",q:"N1 settings, pattern, approach, and reference speeds will be recomputed when gross weight changes >= ___ lbs, temperature changes >= ___, or pressure altitude changes >= ___ feet.",o:["5,000; 5C; 500 feet","10,000; 3C; 250 feet","10,000; 3C; 500 feet","5,000; 2C; 500 feet"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-104, Note"},
+  {n:106,s:"Landing",q:"[Go-Around] The minimum airspeed for retracting flaps to ___ degrees is flaps 50° VTH speed.",o:["50","40","30","20"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-106, Step E"},
+  {n:107,s:"Receiver AAR",q:"Due to the lack of surge protection features, reverse refueling is prohibited. [Which config?]",o:["[ARR E]","[ARR B]","[ARR C]","[ARR G]"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 2-189, Warning"},
+  {n:108,s:"Receiver AAR",q:"Except in an emergency, do not engage or disengage the ___ while in the contact position, as an unscheduled attitude change can occur about the vertical/longitudinal axes.",o:["EFAS","Stabilizer trim brake","Series yaw damper","Antiskid"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 8-7, Warning"},
+  {n:109,s:"Receiver AAR",q:"When transferring fuel, only ___ A/R pump(s) shall be operated at a time. This precludes the possibility of over-pressurizing a fuel tank if a fuel level control valve fails in the open position.",o:["4","3","2","1"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 3-80, Warning"},
+  {n:110,s:"Receiver AAR",q:"Monitor the fuel quantity gauges to avoid exceeding airplane ___ limits. Maintain symmetrical fuel quantities in the wing tanks to prevent lateral unbalance.",o:["CG","Structural","Maneuvering","Fuel Tank"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 3-80, Warning"},
+  {n:111,s:"Receiver AAR",q:"[Manual Boom Latching] The receiver pilot must initiate all disconnects before ___.",o:["fatigue sets in","over pressurizing the ARR manifold","exceeding any of the limits","called by the boom operator"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 3-80B, Caution"},
+  {n:112,s:"Receiver AAR",q:"The ___ valve will be CLOSED before operation of the air refueling pumps because fuel pressure surges could cause rupture of the ___ manifold in the cockpit area.",o:["tank to engine manifold; tank to engine manifold","single point refueling; single point refueling","main ARR/IFR; ARR","tank to engine manifold; main IFR"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 8-6, Warning"},
+  {n:113,s:"Receiver AAR",q:"A controlled tension brute force disconnect will be accomplished only ___.",o:["by a qualified instructor boom","as a last resort, after all other normal and emergency methods of disconnect have failed","when agreed upon by both the receiver and tanker","on [ARR E] configured jets"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 3-42, Caution"},
+  {n:114,s:"Receiver AAR",q:"The receiver pilot must use caution not to overrun the tanker. If overrunning does occur, under no conditions should a turn be made until ___.",o:["a breakaway has been completed","speed brakes are deployed","the tanker is visual","throttles are advanced"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 3-18A, Warning"},
+  {n:115,s:"Receiver AAR",q:"Approaching boom limits at relatively high velocity can cause ___ due to binding action of the boom nozzle.",o:["operating limits to be exceeded prior to disconnect","negative contact indication","structural damage as a result of an inability to disconnect","a pressure disconnect"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 8-4, Caution"},
+  {n:116,s:"Receiver AAR",q:"The receiver will stabilize in the astern position with ___ rate of closure. Failure to initiate a breakaway under closure overrun conditions can result in a mid-air collision.",o:["slight","zero","negative","slow"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 8-3, Warning"},
+  {n:117,s:"Receiver AAR",q:"If the receiver director lights fail to illuminate when contact is established, the ___ will inform the ___ if refueling operations are to be continued.",o:["receiver copilot; tanker copilot","receiver pilot; tanker pilot","receiver pilot; boom operator","boom operator; receiver pilot"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 2-176J & 8-3, Caution"},
+  {n:118,s:"Receiver AAR",q:"The boom operator is unable to release the boom toggles during manual boom latching.",o:["True","False"],a:0,ref:"T.O. 1C-135(K)R(II)-1, Page 3-80B, Caution"},
+  {n:119,s:"Receiver AAR",q:"One of the greatest potential hazards during air refueling is ___. On becoming fatigued, or if large oscillations develop, break contact and ___ the airplane in the astern position for a few minutes.",o:["Explosive vapors, ventilate","Fatigue, let the other pilot fly","flameout of engines, look around","rupture of the ARR manifold in the cockpit area"],a:1,ref:"T.O. 1C-135(K)R(II)-1, Page 8-4"},
+  {n:120,s:"Receiver AAR",q:"Attempts to effect a contact during loss of any air refueling lighting that results in less than desired illumination will be at the discretion of the ___.",o:["receiver pilot","tanker pilot","boom operator","instructor pilot"],a:2,ref:"T.O. 1C-135(K)R(II)-1, Page 8-3, Caution"},
+  {n:121,s:"Receiver AAR",q:"If the receiver is more than ___ in trail with the tanker, airspeed may be increased to ___ KIAS for closure. The normal speed schedule will be resumed at 3 NM in trail.",o:["3NM; 350","3NM; 330","4NM; 350","4NM; 330"],a:3,ref:"T.O. 1C-135(K)R(II)-1, Page 8-2, Note"}
+];
+
+// ── BOOM QUESTIONS ───────────────────────────────────────────────────────────
+const BOOM_SECTIONS=[
+  "All","Reference Data","Inflight Data","Cargo Loading",
+  "Air Refueling","T-Model","MPRS","Receiver AAR"
+];
+const BOOM_QS=[
+  {n:1,s:"Reference Data",q:"When ___ pressures are required, it is mandatory that the oxygen mask be well fitted to the face.",o:["positive","normal","negative","diluted"],a:0,ref:"T.O. 1C-135(K)(I)-1 [1-912] (W)"},
+  {n:2,s:"Reference Data",q:"When the signal amplifier is in override and the telescope at disconnect switch is in ___, hold the disconnect switch pressed until the boom is fully retracted.",o:["AUTO","MANUAL","NORMAL","OVERRIDE"],a:0,ref:"T.O. 1C-135(K)(I)-1 [1-37] (C)"},
+  {n:3,s:"Reference Data",q:"To prevent exceeding boom fuel pressure limitations, do not retract the boom without ___ electrical power and the A/R Master Switch ___.",o:["DC; OFF","DC; ON","AC; ON","AC; OFF"],a:1,ref:"T.O. 1C-135(K)(I)-1 [1-38] (C)"},
+  {n:4,s:"Reference Data",q:"Do not exceed ___ in azimuth or ___ in elevation.",o:["20 degrees; 50 degrees","18 degrees; 45 degrees","20 degrees; 45 degrees","18 degrees; 50 degrees"],a:0,ref:"T.O. 1C-135(K)(I)-1 [1-43] (C)"},
+  {n:5,s:"Reference Data",q:"If an APU shuts down due to a fire or overheat condition, ___.",o:["allow the APU to cool for approximately 5 minutes","do not attempt a restart without maintenance action/approval","flush the fuel system, reset the generator, then restart","actuate the emergency APU fire extinguisher switches"],a:1,ref:"T.O. 1C-135(K)(I)-1 [1-118] (C)"},
+  {n:6,s:"Reference Data",q:"Do not operate the alternate pressurization system and/or cargo compartment temperature control in full ___ or full ___ mode for an extended period of time.",o:["DECREASE; AUTO","DECREASE; MANUAL","INCREASE; AUTO","INCREASE; MANUAL"],a:3,ref:"T.O. 1C-135(K)(I)-1 [1-940] (C)"},
+  {n:7,s:"Reference Data",q:"Do not attempt to fly the A/R boom with the sighting door closed. Closing the sighting door shuts off hydraulic pressure to the tension motor, and the resulting slack can cause ___.",o:["the 7th spetzer valve to fail open","kinks in the cable with subsequent breakage","possible damage to the sighting door control valve","complete loss of the left hydraulic system"],a:1,ref:"T.O. 1C-135(K)(I)-1 [1-43] (C)"},
+  {n:8,s:"Reference Data",q:"Prior to servicing portable oxygen bottles, ensure that oxygen bottle filler port and oxygen recharger outlet are free of ___.",o:["dust or grease","water or dust","oil or water","oil or grease"],a:3,ref:"T.O. 1C-135(K)(I)-1 [1-904] (W)"},
+  {n:9,s:"Reference Data",q:"Due to the automatic pressure breathing feature of the oxygen regulator, a continuous flow of oxygen at high cabin altitudes (approximately ___ feet) will result if the oxygen regulator is not being used and the supply lever is in the ___ position.",o:["30,000; ON","30,000; OFF","25,000; ON","25,000; OFF"],a:0,ref:"T.O. 1C-135(K)(I)-1 [1-911] (W)"},
+  {n:10,s:"Reference Data",q:"Movement beyond ___ degrees azimuth could cause damage to fuel line; movement below ___ degrees down elevation could cause structural damage to the boom or hoist cable failure.",o:["12; 45","20; 50","15; 47","10; 40"],a:1,ref:"T.O. 1C-135(K)(I)-1 [1-43] (C)"},
+  {n:11,s:"Inflight Data",q:"Following a controlled tension disconnect, air refueling may be continued with other receivers, provided the results of the following checks are satisfactory:",o:["Visual inspection of the receiver receptacle area and air refueling boom, operational check of the boom for binding and test of the tanker signal coil","Visual inspection of the air refueling boom and test of the tanker signal coil","Visual inspection of the air refueling boom, boom control check for binding or uncontrollability to include extension and retraction, test of the tanker signal coil","Operational check of the boom for binding or uncontrollability and test of the tanker signal coil"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [3-42] (C)"},
+  {n:12,s:"Inflight Data",q:"(Nose Gear Alternate Extension) If the handle is moved aft too soon and the gear has started to free fall, force can be transmitted to the handle and break the handle if the striker is ___, thus endangering the operator.",o:["facing forward","locked on the hook","in the neutral position","in the full forward position"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-273] (W)"},
+  {n:13,s:"Inflight Data",q:"(Entry Door – Close and Latch) Check ___.",o:["indicating rod extended and pressure plate closed","indicating rod extended and DOOR warning light off","indicating rod extended, pressure plate closed, and DOOR warning light off","pressure plate closed and DOOR warning light off"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-161]"},
+  {n:14,s:"Inflight Data",q:"(Alternate Retraction of Landing Gear) Read the ___ carefully. A misread indicator could lead to wheel well damage.",o:["three landing gear position indicators","two gear lock alignment indicators","two truck level indicators","nose gear lock indicator"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [3-261] (C)"},
+  {n:15,s:"Inflight Data",q:"The HALON 1211 hand fire extinguisher should be held ___ to fight fire. In the inverted position, the ___ will bleed off rapidly and render the extinguisher inoperative.",o:["upright; gas pressure charge","upright; air pressure charge","inverted; air pressure charge","inverted; gas pressure charge"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [3-26] (W)"},
+  {n:16,s:"Inflight Data",q:"(Fuselage Fire) All fires will create toxic combustion products. Adequate respiratory and eye protection should be sought ___.",o:["within thirty minutes after final landing","prior to executing fire fighting procedures","as soon as the primary fire emergency will permit","after the pressure in the extinguisher has bled off"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [3-26] (W)"},
+  {n:17,s:"Inflight Data",q:"With a large number of passengers on board, deployment of the emergency escape slide will be necessary. However, do not deploy the escape slide if ___ or other conditions would be detrimental to safe deployment.",o:["any passengers are injured","children are on board","excessive winds","raining"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [3-28] (W)"},
+  {n:18,s:"Inflight Data",q:"(Door Warning Light On Inflight) If the warning light comes on during flight, decrease the cabin pressure by selecting a higher cabin altitude. A crewmember may check the ___.",o:["cargo door latch cams and the crew entry door latch closed switch","cargo door latch cams, cargo door pressure door closed switches, and the crew entry door latch closed switch","cargo door pressure door closed switches, crew entry door indicating rod extended, and the crew entry door latch closed switch","cargo door latch cams, cargo door pressure door closed switches, crew entry door indicating rod extended, and the crew entry door latch closed switch"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-278]"},
+  {n:19,s:"Inflight Data",q:"(Boom Hoist Cable Broken) Do not stow boom when broken cable extends past ___ or extensive damage to airplane elevators can occur.",o:["hoist motor","ruddevators","empennage","stowage chock"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-40C] (W)"},
+  {n:20,s:"Inflight Data",q:"Automatic stopping of the APU may indicate a ___ within the unit.",o:["lack of fuel","hydraulic leak","malfunctioning component","fire or an overheat condition"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [3-87] (W)"},
+  {n:21,s:"Inflight Data",q:"Do not release safety belt and shoulder harness until ___. Personal injury may result from sudden braking or other ground emergency.",o:["airplane has landed","airplane is clear of runway","airplane has slowed down","after landing checklist is complete"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-165] (W)"},
+  {n:22,s:"Inflight Data",q:"(Smoke and Fumes Elimination) After the airplane is depressurized and ventilated, a crewmember may lower their mask to locate the source/intensity of the smoke/fumes. The crewmember performing this function will be ___.",o:["on interphone and have oxygen readily available","monitored and will limit their exposure","required to carry supplemental oxygen","prepared to combat any fires"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-32A] (W)"},
+  {n:23,s:"Inflight Data",q:"The pilot, copilot, navigator, and boom operator will monitor all ___ being flown to ensure there are no deviations from air traffic clearances and that sufficient terrain clearance is provided.",o:["aircraft","clearances","altitudes","airspace"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [4-1] (W)"},
+  {n:24,s:"Inflight Data",q:"Exercise extreme care to keep the CG at or ahead of ___% MAC to reduce the possibility of the airplane tipping on its tail.",o:["35","36","37","40"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [5-13] (C)"},
+  {n:25,s:"Inflight Data",q:"The air refueling pumps shall not be operated during ___ except during an emergency.",o:["takeoff or landing (including touch and go landings)","final approach or landing (including touch and go landings)","takeoff, final approach and landing (including touch and go landings)","takeoff or final approach (including touch and go landings)"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-75] (W)"},
+  {n:26,s:"Inflight Data",q:"Failure to remove the nose gear ground downlock and release handle prior to retracting the landing gear may ___.",o:["result in a lecture from the chief boom","render the hydraulic system inoperative","cause damage to the downlock and release mechanism","cause depletion of the left hydraulic system"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-154] (C)"},
+  {n:27,s:"Inflight Data",q:"If the sighting door fails to open, leave the sighting door lever set to ___ and notify maintenance. Setting the lever to the ___ position could result in damage to ___.",o:["HOLD; CLOSE; the retraction mechanism","OPEN; CLOSE; equipment","CLOSE; OPEN; the powered ruddevators","NEUTRAL; HOLD; the boom hoist lever"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-159] (C)"},
+  {n:28,s:"Inflight Data",q:"(Boom Stowed) Ensure the sighting door is closed prior to checking the ruddevators. Manipulation of the ___ with the sighting door open and the boom stowed will result in damage to the ruddevator locking mechanism.",o:["boom latching lever","sighting door lever","telescope lever","ruddevator control stick"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-160] (C)"},
+  {n:29,s:"Inflight Data",q:"Do not reset any of the ___, if they open, until proper inspection and repairs have been made. During an emergency situation, affected circuit breakers may be reset one time.",o:["115/200 volt AC fuel boost pump or fuel override pump circuit breakers","115/200 volt DC fuel boost pump or fuel override pump circuit breakers","115/200 volt AC circuit breakers","Both A & B"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [3-110] (W)"},
+  {n:30,s:"Inflight Data",q:"Prior to ___, ensure auxiliary hydraulic pumps are off to prevent inadvertent actuation of gear doors, powered rudder, or spoilers.",o:["accomplishing the emergency boom hoist checklist","placing the aircraft battery switch to emergency","actuating the emergency exit spoiler handle","applying external power to the airplane"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-249] (W)"},
+  {n:31,s:"Inflight Data",q:"For takeoff, approach, or landing, fuel should be present in all main wing tanks. When the fuel quantity in the main tank is less than 10,500 pounds, all ___ valves will be open and all boost pumps will be ___.",o:["drain; OFF","tank to engine manifold; ON","fuel; ON","tank to engine manifold; OFF"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-303] (W)"},
+  {n:32,s:"Inflight Data",q:"The oxygen pressure in the MA-1 portable oxygen bottle should not be permitted to drop below ___.",o:["60 psi","50 psi","75 psi","100 psi"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-318A] (C)"},
+  {n:33,s:"Inflight Data",q:"(Main Landing Gear Alternate Extension) High viscosity of the hydraulic fluid causes ___ with resultant slow movement of the doors.",o:["sluggish operation of the door actuator","difficulty in turning the crank handle","excess air in the hydraulic systems","rapid movement of the gear doors"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [3-269] (C)"},
+  {n:34,s:"Inflight Data",q:"Rapid completion of ___ crank turns can allow the gear to fall before the doors have been opened sufficiently to clear the path of the free falling gear.",o:["three ccw","1 1/2 ccw","three cw","1 1/2 cw"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [3-269] (C)"},
+  {n:35,s:"Inflight Data",q:"Prior to a non-EWO start, check the enclosure floor through the ___ with a flashlight. Any evidence of fuel or hydraulic fluid requires investigation and corrective action.",o:["APU access scanning window","crew entry chute floor grille","forward and aft APU fire doors","emergency access and ventilation panel"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-199] (C)"},
+  {n:36,s:"Inflight Data",q:"With any usable fuel (except slosh fuel) in the upper deck tank operate the airplane in the cautionary range, (___ load factor) because of body structural limitations.",o:["1.5g","2.0g","2.5g","3.0g"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [5-31] (C)"},
+  {n:37,s:"Inflight Data",q:"Prior to starting the APU, ensure the airplane is ___.",o:["parked","de-iced","depressurized","released by maintenance"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-110] (C)"},
+  {n:38,s:"Inflight Data",q:"Ensure that the pin is fully ___ the shear pin socket prior to moving the door handle. Failure to do so may result in the shear pin breaking and normal operation of the APU will not be possible.",o:["engaged in","seated in","aligned with","disengaged from"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-202] (C)"},
+  {n:39,s:"Cargo Loading",q:"Calculated restraint received from a particular tiedown device cannot be higher than the ___ value of that device, floor fitting, or attachment point.",o:["lowest collated","highest collated","highest restraint","lowest restraint"],a:3,ref:"T.O. 1C-135-9 [4-34] (C)"},
+  {n:40,s:"Cargo Loading",q:"(Type Two Studs) Do not apply additional force to nut when the nut engages ___.",o:["floor stud","stud threads","locking knob","retainer ring"],a:3,ref:"T.O. 1C-135-9 [6-18] (C)"},
+  {n:41,s:"Cargo Loading",q:"Inspect the ___ for the presence of hydraulic lines and/or electrical cables. Tiedowns must be routed to prevent damage to hydraulic lines or electrical cables.",o:["palletized AGE equipment","palletized -21 equipment","front side of axles and structures","back side of axles and structures"],a:3,ref:"T.O. 1C-135-9 [4-34] (C)"},
+  {n:42,s:"Cargo Loading",q:"Do not use any ___ embossed with 'W-ITALY' on the hook.",o:["10,000-pound chain","5,000-pound tiedown device","commercial tiedown device","tiedown"],a:0,ref:"T.O. 1C-135-9 [2-17] (W)"},
+  {n:43,s:"Cargo Loading",q:"Do not use any 3/98 Davis ___ pound device unless it is marked 3/98R.",o:["1,000","1,500","10,000","10,500"],a:2,ref:"T.O. 1C-135-9 [2-17] (W)"},
+  {n:44,s:"Cargo Loading",q:"The MB-1 tiedown tensioner when rigged in a certain configuration has a capacity drastically below the ___ pound rating of the tiedown. This configuration exists when the load carrying portion of the chain is routed up then down into the chain pocket.",o:["10,000","7,500","5,000","2,500"],a:0,ref:"T.O. 1C-135-9 [3-7] (C)"},
+  {n:45,s:"Cargo Loading",q:"Straps shall never be laced or woven through the net in such a manner as to prevent the strap from leading off in a straight line ___.",o:["in the opposite direction of pull","in the direction of pull","perpendicular to the floor angle","perpendicular to the vertical angle"],a:1,ref:"T.O. 1C-135-9 [6-10] (C)"},
+  {n:46,s:"Cargo Loading",q:"Do not allow any load to be placed on the ___ in the sill of the cargo door.",o:["latch cams","actuator arms","latch fittings","pressure plates"],a:2,ref:"T.O. 1C-135-9 [4-14] (C)"},
+  {n:47,s:"Cargo Loading",q:"Calculated restraint received from a particular ___ cannot be higher than the lowest restraint value of any device, floor fitting, or attachment point.",o:["baggage bin","chain","tiedown device","strap"],a:2,ref:"T.O. 1C-135-9 [4-34] (C)"},
+  {n:48,s:"Cargo Loading",q:"(Type One Stud Installation) Damage to the ___ or ___ could result if each floor stud is not fully secured in the floor tiedown fitting.",o:["damage to cargo on pallets","injury to personnel","floor fittings","LRU studs"],a:1,ref:"T.O. 1C-135-9 [6-10] (W)"},
+  {n:49,s:"Cargo Loading",q:"___ must be arranged to permit operation of the emergency flap and main landing gear controls, to include access to the main gear inspection doors.",o:["Cargo and shoring","Shoring","Cargo, shoring, and equipment","Passenger/crew baggage"],a:2,ref:"T.O. 1C-135-9 [4-3] (W)"},
+  {n:50,s:"Cargo Loading",q:"Do not exceed ___ pounds per square foot of projected area for ground loading conditions.",o:["100","150","200","1600"],a:3,ref:"T.O. 1C-135-9 [4-5] (C)"},
+  {n:51,s:"Cargo Loading",q:"___ tires will not be deflated. Tire deflation may cause the tire to break, allowing air pressure to escape and permit the wheel rim to contact the cargo floor/shoring during flight through turbulence.",o:["sealing","tread","valve","sidewall"],a:0,ref:"T.O. 1C-135-9 [4-5] (C)"},
+  {n:52,s:"Cargo Loading",q:"Do not exceed ___ pounds per square foot of projected area for flight conditions.",o:["100","150","200","1600"],a:2,ref:"T.O. 1C-135-9 [4-5] (C)"},
+  {n:53,s:"Cargo Loading",q:"The ___ will not be operated while a liquid oxygen container cart is on board.",o:["auxiliary power unit","external power cart","air cart","cargo door electrical switch"],a:0,ref:"T.O. 1C-135-9 [2-2] (W)"},
+  {n:54,s:"Cargo Loading",q:"Pallet stops ___ stop runaway pallets.",o:["are designed to","will not","might not","should"],a:1,ref:"T.O. 1C-135-9 [6-22] (C)"},
+  {n:55,s:"Cargo Loading",q:"Each pallet must be aligned during transfer from cargo loading equipment. Failure to do so may result in damage to the ___.",o:["aircraft insulation","aircraft cargo door frame or omni rollers","safety barrier","aircraft galley"],a:1,ref:"T.O. 1C-135-9 [6-21] (C)"},
+  {n:56,s:"Cargo Loading",q:"Do not place an original ___, or any other ISU type bin that does not have all 9 lock detents on the left or right side, in pallet position 5 or 6.",o:["mobility bin","older style cargo pallet","ISU-135-KC","Cadillac Bin, ISU-70-KC"],a:3,ref:"T.O. 1C-135-9 [6-27] (W)"},
+  {n:57,s:"Cargo Loading",q:"When the K-loader is properly positioned, there may be a gap up to ___ inches from the edge of the K-loader to the cargo floor. Personnel must use extreme caution to avoid stepping into the gap.",o:["18","16","14","12"],a:0,ref:"T.O. 1C-135-9 [6-32] (W)"},
+  {n:58,s:"Cargo Loading",q:"Do not attempt to ___ pallets on the omni-directional panel without a load vehicle raised in position.",o:["slide","move","rotate","position"],a:2,ref:"T.O. 1C-135-9 [6-33] (W)"},
+  {n:59,s:"Cargo Loading",q:"Each pallet must have lock(s) from ___ different restraint assemblies engaged for proper pallet restraint. Ensure all ___ are properly engaged on the pallet.",o:["all, LRUs","three, pallet stops","two, applied restraints","one, lock dogs and/or flip locks"],a:3,ref:"T.O. 1C-135-9 [6-33] (W)"},
+  {n:60,s:"Cargo Loading",q:"Do not use floor fittings with bolts missing or found to be loose, or bolts that are not ___ the floor.",o:["1/8' above","flush with","offset from","1/8' below"],a:1,ref:"T.O. 1C-135-9 [2-13] (W)"},
+  {n:61,s:"Cargo Loading",q:"To prevent tipping, maintain the aircraft center of gravity forward of ___ during loading and unloading operations.",o:["16% MAC","35% MAC","35% LEMAC","16% LEMAC"],a:1,ref:"T.O. 1C-135-9 [4-23] (W)"},
+  {n:62,s:"Cargo Loading",q:"The loader platform will not be higher than ___ inches above the aircraft roller platform or the pallet will tilt into the rollers, causing roller system damage or failure.",o:["five","four","three","two"],a:3,ref:"T.O. 1C-135-9 [6-32] (C)"},
+  {n:63,s:"Air Refueling",q:"The boom will be wet down (fuel put in the boom) after every 5 dry contacts to keep the ___ lubricated.",o:["polyurethane seals","flux-capacitor","rubber gaskets","teflon seals"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-176H] (C)"},
+  {n:64,s:"Air Refueling",q:"The boom must be slowly and accurately ___ into the receptacle to avoid damage to the receiver.",o:["plugged","retracted","extended","scratched"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-176J] (C)"},
+  {n:65,s:"Air Refueling",q:"(Probe and Drogue AR, Boom Drogue Adapter) Due to the possibility of ___ pressure extending the boom, all air refueling with the boom drogue adapter will be performed with the boom fully extended.",o:["hydraulic","fuel","pneumatic","magnetic"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-176L] (C)"},
+  {n:66,s:"Air Refueling",q:"The boom operator will monitor the boom position indicators and receiver closely and be prepared to initiate a disconnect or breakaway before the receiver gets into position where ___ could occur.",o:["friendly fire","pod failure","locked ruddevators","nozzle binding"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-176K] (C)"},
+  {n:67,s:"Air Refueling",q:"During boom refueling, a ___ will be initiated when any boom limit is exceeded for that specific receiver.",o:["limits demonstration","contact made","disconnect","both a & b"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-176K] (C)"},
+  {n:68,s:"Air Refueling",q:"Disconnect or breakaway procedures, as applicable, will be initiated anytime an abnormal condition exists or the ___ within the air refueling envelope.",o:["receiver gets tired","receiver is stable","receiver becomes erratic","both A & B"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-176H] (C)"},
+  {n:69,s:"Air Refueling",q:"If the boom nozzle light fails but the tail mounted flood light is operative, attempts to effect a contact with ___ will be at the discretion of the boom operator.",o:["fighter-type receivers","fighter and C-130","heavy","heavy and C-130"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [2-176J] (C)"},
+  {n:70,s:"Air Refueling",q:"Do not adjust ruddevator trim with the receiver closer than ___ position.",o:["stealth","100 feet","contact","astern"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-176J] (N)"},
+  {n:71,s:"Air Refueling",q:"Do not press the signal coil test switch when in contact-made, as this sends a disconnect signal to the receiver's ___.",o:["signal amplifier","command post","lead","hydraulic system"],a:0,ref:"T.O. 1C-135(K)(I)-1 [1-39] (N)"},
+  {n:72,s:"Air Refueling",q:"Voice communications may be ___ when using the boom interphone during tanker manual operation.",o:["in the queen's English","loud and clear","weak or inaudible","translucent"],a:2,ref:"T.O. 1C-135(K)(I)-1 [1-288] (N)"},
+  {n:73,s:"Air Refueling",q:"(Probe and Drogue AR, Boom Drogue Adapter) The telescope-at-disconnect switch must be in the ___ position for all contacts.",o:["AUTO","MANUAL","NORMAL","OVERRIDE"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-176L] (C)"},
+  {n:74,s:"Air Refueling",q:"(Probe and Drogue AR, Boom Drogue Adapter) To eliminate the possibility of the ___, the receiver pilot will be notified anytime forward movement approaches one-half hose length.",o:["blinding the receiver pilot with the nozzle light","hose contacting the receiver while in contact","a brute force disconnect and damage to the probe","oscillation of the basket while in contact"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-176L] (C)"},
+  {n:75,s:"Air Refueling",q:"Do not attempt to fly the A/R boom with the sighting door closed. Closing the sighting door will ___, and the resulting slack may cause kinks in the cable and subsequent breakage.",o:["damage the hoist motor","damage to the tension motor","pinch the cable in the cable rollers","shut off hydraulic pressure to the tension motor"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-164B] (C)"},
+  {n:76,s:"Air Refueling",q:"Do not move the sighting door lever from OPEN to CLOSED with the hoist lever in ___ and the boom unstowed.",o:["HOLD","RAISE","LOWER","FREE WHEEL"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-164B] (C)"},
+  {n:77,s:"Air Refueling",q:"Avoid rapid or abrupt movement of the boom with the ruddevator control stick or the hoist lever. The resulting excessive loads can cause failure of the ___.",o:["chain assembly","ruddevators","hoist motor","hoist cable"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-164B] (C)"},
+  {n:78,s:"Air Refueling",q:"For airplanes equipped with standard speed booms: if airspeed must be increased above ___ KIAS/___ MACH, the pilot will notify the boom operator to stow the boom.",o:["200/0.60","235/0.75","300/0.80","335/0.85"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-176E] (C)"},
+  {n:79,s:"Air Refueling",q:"The boom operator will ensure that the boom is clear of the receiver at all times ___.",o:["during rendezvous with fighters","prior to contact and after disconnect","during contact while in manual operation","while in contact using manual boom latching"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-176J] (C)"},
+  {n:80,s:"Air Refueling",q:"If the receiver fails to attain stabilized position, or it becomes apparent that a closure overrun will occur, ___.",o:["breakaway procedures will be initiated","receiver pilot will slow closure rate","the tanker pilot will be informed","boom operator will stow the boom"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [2-176H] (W)"},
+  {n:81,s:"Air Refueling",q:"Air refueling operations will be discontinued in the event of a ___ failure, except in case of emergency.",o:["panel light","boom interphone","boom instrument","pilot director light"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-176H] (C)"},
+  {n:82,s:"Air Refueling",q:"Attempts to effect a contact during loss of any air refueling lighting that results in less than desired illumination will be at the discretion of the ___.",o:["instructor","tanker pilot","boom operator","receiver co-pilot"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-176J] (C)"},
+  {n:83,s:"Air Refueling",q:"Manipulation of the ruddevator control stick with the sighting door open and the ___ will result in damage to the ruddevator locking mechanism.",o:["boom down","boom stowed","boom extended","boom retracted"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-160] (C)"},
+  {n:84,s:"Air Refueling",q:"Exercise care when flying the boom into the stowed position to prevent damage to the ___ of the airplane.",o:["boom and empennage","rudder trim system","elevator","fuselage"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [2-164D] (C)"},
+  {n:85,s:"Air Refueling",q:"If the receiver director lights fail to illuminate when contact is established, ___. If refueling is continued, verbal corrections from the boom operator may be requested.",o:["air refueling will be discontinued immediately","air refueling may be continued during daylight only","attempts to refuel will be at the discretion of the boom operator","the receiver pilot will inform the boom operator if air refueling operations will be continued"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-176J] (C)"},
+  {n:86,s:"Air Refueling",q:"To prevent overheating of the instrument and circuit breaker panels, ___ lighting to the panels as soon as checks are complete.",o:["dim","turn off","turn on","extinguish"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-160] (C)"},
+  {n:87,s:"Air Refueling",q:"During refueling, if fuel is observed leaking from the boom, boom nozzle or anywhere on the boom drogue adapter, ___.",o:["dry contacts may be accomplished for training","breakaway procedures will be initiated","fuel transfer will be continued","fuel transfer will be terminated"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [3-39] (W)"},
+  {n:88,s:"Air Refueling",q:"The telescope-at-disconnect switch will be in ___ anytime the tanker does not have disconnect capability.",o:["AUTO","MANUAL","NORMAL","OVERRIDE"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-44A] (C)"},
+  {n:89,s:"Air Refueling",q:"The ___ switch discontinues limit switch operation, and the disconnect light will not come on when a limit is reached. Constantly monitor that the receiver stays within the air refueling envelope.",o:["telescope-at-disconnect","boom interphone","OVERRIDE","bypass"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [3-44A] (W)"},
+  {n:90,s:"Air Refueling",q:"(Reverse Flow Air Refueling) Do not exceed the aft CG limit. Closely monitor airplane CG during reverse air refueling, as the aft CG limit can be quickly exceeded when operating at ___.",o:["high refueling speeds","light gross weights","high gross weights","0.85 mach"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-44C] (W)"},
+  {n:91,s:"Air Refueling",q:"Air refueling will be terminated after a(n) ___ brute force disconnect, except during fuel emergencies or when continuation of air refueling is dictated by operational necessity.",o:["controlled","inadvertent","emergency","breakaway"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-79] (C)"},
+  {n:92,s:"Air Refueling",q:"A controlled tension brute force disconnect will be accomplished only ___, after all other normal and emergency methods of disconnect have failed.",o:["for operational necessity","as a last resort","during training sorties","with fighter aircraft"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-79] (C)"},
+  {n:93,s:"Air Refueling",q:"Air refueling for the receiver that required a controlled tension disconnect will be terminated except ___.",o:["during air refueling training missions","when receiver pilot is an instructor pilot","when controlled tension disconnect was previously coordinated","during fuel emergencies or when continuation of air refueling is dictated by operational necessity"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [3-79] (C)"},
+  {n:94,s:"Air Refueling",q:"(TMO w/o Disconnect Capability) To allow time for the receiver to release toggles, call for ___ before the receiver reaches prescribed envelope limits. When the nozzle is free in the receptacle, press the disconnect switch and retract the boom.",o:["well clear","disconnect or breakaway","boom operator fatigue","air refueling termination"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-44D] (C)"},
+  {n:95,s:"Air Refueling",q:"Do not attempt to maneuver the receiver with the ruddevator control stick or ___.",o:["disconnect switch","boom telescope lever","pilot director lights","ruddevator trim selector"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-176K] (C)"},
+  {n:96,s:"Air Refueling",q:"The OVERRIDE switch discontinues limit switch operation, and the ___ light will not come on when a limit is reached.",o:["contact made","disconnect","indicator","ready"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-44A] (W)"},
+  {n:97,s:"T-Model",q:"(T-Model) A dangerous ___ condition will occur if all body tank fuel is dumped with fuel in the center wing tank above 35,000 pounds.",o:["flight","fuel dumping","aft cg","forward cg"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [3-242] (W)"},
+  {n:98,s:"MPRS",q:"If icing occurs with the hose extended, immediately retract the hose and do not re-extend it for at least ___.",o:["5 minutes","15 minutes","one half hour","one hour"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [2-90Q] (C)"},
+  {n:99,s:"MPRS",q:"If the BIT indicates a pod failure of any kind, the pod will not be used for air refueling operations until the malfunction has been corrected ___.",o:["by maintenance","by cycling circuit breakers","by the boom operator","by cycling the system"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [1-73] (W)"},
+  {n:100,s:"MPRS",q:"Simultaneous refueling from the centerline boom and the wing-tip pod(s) is ___ due to inadequate refueling envelope clearance between receivers.",o:["restricted","acceptable","normal","prohibited"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [2-189] (W)"},
+  {n:101,s:"MPRS",q:"Do not refuel two receivers simultaneously from the wing tip pods if either receiver's wingspan exceeds ___ feet.",o:["58","68","78","88"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [2-189] (W)"},
+  {n:102,s:"MPRS",q:"Cycle pod power only if it can be confirmed that the hose and drogue are fully ___. Cycling pod master power with hose in ___ may cause loss of control of hose operations.",o:["stowed; the stowed position","trailed; an intermediate position","stowed or are in the full trail position; an intermediate position","stowed; the trail position"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [1-85] (C)"},
+  {n:103,s:"MPRS",q:"Operation with RAT rpm above 7000 rpm will cause damage to the pod ___, which will require replacement prior to further pod operations.",o:["fuel pump","hydraulic pump","hose and drogue","power unit"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [3-52] (C)"},
+  {n:104,s:"MPRS",q:"To avoid a RAT overspeed condition during cruise which could result in RAT blade separation, ensure the RAT is operating in the ___ range (approximately 600 rpm) prior to shutting down the pod.",o:["idle","normal","cruise","air refueling"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [2-164N] (C)"},
+  {n:105,s:"MPRS",q:"___ hose oscillation can occur after the drogue separates from the hose. Ensure all airplanes in trail are clear of the hose.",o:["Minor","Rapid","Severe","Unexpected"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [3-49] (W)"},
+  {n:106,s:"MPRS",q:"Cycling ___ power with hose in other than full trail may lead to loss of control of hose movement.",o:["pod","A/R","hydraulic","electrical"],a:0,ref:"T.O. 1C-135(K)R(II)-1 [3-65] (C)"},
+  {n:107,s:"MPRS",q:"Due to the possibility of spilling fuel onto the hot hose flood light during jettison, ensure ___ are off a minimum of 2 minutes before jettison is attempted.",o:["all switches","master power switches","flood lights","wing isolation valve switches"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [3-64] (W)"},
+  {n:108,s:"MPRS",q:"The rotary solenoid of the hose jettison unit is not rated for continuous operation, therefore do not hold the HOSE JETTISON switch ___.",o:["RELEASE","JETTISON","OFF","ON"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [3-64] (C)"},
+  {n:109,s:"Receiver AAR",q:"Do not scavenge/purge the air refueling system if the main IFR valve is not ___.",o:["on","off","open","closed"],a:3,ref:"T.O. 1C-135(K)(I)-1 [1-90] (W)"},
+  {n:110,s:"Receiver AAR",q:"With the main IFR valve open, purging with the nitrogen system may result in ___.",o:["manifold rupture","engine flameout","damage to the IFR valve","inaccurate fuel readings"],a:1,ref:"T.O. 1C-135(K)(I)-1 [1-90] (W)"},
+  {n:111,s:"Receiver AAR",q:"To avoid damage to ___, do not operate the manual override handle when the A/R manifold is pressurized.",o:["purge valves","valve seals","manifold valves","the fuel system"],a:1,ref:"T.O. 1C-135(K)(I)-1 [1-96] (C)"},
+  {n:112,s:"Receiver AAR",q:"Failure to ensure switches are in the proper configuration may result in fuel siphoning from ___, causing unexpected cg changes.",o:["the number 1 and number 4 main tanks","the center wing tank","the forward body tank","the aft body tank"],a:2,ref:"T.O. 1C-135(K)R(II)-1 [2-11] (C)"},
+  {n:113,s:"Receiver AAR",q:"(Fuel Transfer Between Tanks) Monitor the fuel ___ to avoid exceeding airplane cg limits. Maintain symmetrical fuel quantities in the wing tanks to prevent lateral unbalance.",o:["transfer rate","quantity gages","burn sequence","offload rate"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [3-80] (W)"},
+  {n:114,s:"Receiver AAR",q:"(Fuel Transfer Between Tanks) When transferring fuel, only one A/R pump shall be operated at a time. This precludes the possibility of overpressurizing a ___ if a fuel level control valve fails in the open position.",o:["vent system","fuel pump","manifold","fuel tank"],a:3,ref:"T.O. 1C-135(K)R(II)-1 [3-80] (W)"},
+  {n:115,s:"Receiver AAR",q:"The main ARR/IFR valve will be ___ before operation of the air refueling pumps because fuel pressure surges could cause rupture of the ARR manifold in the cockpit area.",o:["OPEN","CLOSED","OFF","ON"],a:1,ref:"T.O. 1C-135(K)R(II)-1 [8-6] (W)"}
+];
+
+// ── BOLDFACE DATA ───────────────────────────────────────────────────────────
+const BOLDFACE_QS=[
+  {
+    id:'nacelle',
+    title:'Nacelle Fire',
+    ref:'p 5-21',
+    steps:[
+      'THROTTLE - CUT-OFF (P, CP)',
+      'FIRE SWITCH - PULL (P, CP)',
+      'EXTINGUISHER SWITCH - PRESS, IF REQUIRED (P, CP)'
+    ]
+  },
+  {
+    id:'abort',
+    title:'Abort',
+    ref:'',
+    steps:[
+      'THROTTLES - IDLE (P, CP)',
+      'BRAKES - APPLY (P, CP)',
+      'SPEED BRAKES - 60 DEGREES (P, CP)'
+    ]
+  },
+  {
+    id:'crash',
+    title:'Crash Landing or Ditching Immediately After Takeoff',
+    ref:'',
+    steps:[
+      'FLAPS - 50 DEGREES (P, CP)',
+      'GEAR - DOWN, UNLESS OVER WATER (P, CP)',
+      'THROTTLES - CUT-OFF AFTER TOUCHDOWN (P, CP)'
+    ]
+  },
+  {
+    id:'enginefire',
+    title:'Engine Fire/Failure During Flight',
+    ref:'',
+    steps:[
+      'THROTTLE - CUT-OFF, UNLESS NEEDED (P, CP)',
+      'FIRE SWITCH - PULL, IF REQUIRED (P, CP)',
+      'EXTINGUISHER SWITCH - PRESS, IF REQUIRED (P, CP)'
+    ]
+  },
+  {
+    id:'rudder',
+    title:'Uncommanded Rudder, Yaw, or Roll',
+    ref:'',
+    steps:[
+      'RUDDER POWER - OFF (P, CP)'
+    ]
+  },
+  {
+    id:'smoke',
+    title:'Smoke and Fume Elimination (Bleed Air System)',
+    ref:'',
+    steps:[
+      'OXYGEN - ON/100% (ALL)'
+    ]
+  }
+];
+
+// ── BOLDFACE STATE ───────────────────────────────────────────────────────────
+let bfState={idx:0,inputs:[],checked:false,correct:0,total:0,finished:false};
+
+function startBoldface(){
+  bfState={idx:0,inputs:[],checked:false,correct:0,total:0,finished:false};
+  renderBoldface();
+}
+
+function bfCheck(){
+  const q=BOLDFACE_QS[bfState.idx];
+  let allCorrect=true;
+  let stepResults=[];
+  q.steps.forEach((step,i)=>{
+    const inp=document.getElementById('bf-inp-'+i);
+    const ans=document.getElementById('bf-ans-'+i);
+    const val=(inp?inp.value:'').trim();
+    const ok=val===step;
+    if(!ok)allCorrect=false;
+    stepResults.push(ok);
+    if(inp){inp.classList.toggle('bf-correct',ok);inp.classList.toggle('bf-wrong',!ok);inp.disabled=true;}
+    if(ans){ans.classList.toggle('show',!ok);}
+  });
+  bfState.checked=true;
+  bfState.total+=q.steps.length;
+  bfState.correct+=stepResults.filter(Boolean).length;
+  // update button
+  const checkBtn=document.getElementById('bf-check-btn');
+  const nextBtn=document.getElementById('bf-next-btn');
+  if(checkBtn)checkBtn.style.display='none';
+  if(nextBtn)nextBtn.style.display='inline-block';
+}
+
+function bfNext(){
+  if(bfState.idx<BOLDFACE_QS.length-1){
+    bfState.idx++;bfState.checked=false;bfState.inputs=[];
+    renderBoldface();
+  } else {
+    bfState.finished=true;renderBoldface();
+  }
+}
+
+function renderBoldface(){
+  const app=document.getElementById('app');
+  if(bfState.finished){renderBoldfaceEnd(app);return;}
+  const q=BOLDFACE_QS[bfState.idx];
+  const pct=Math.round(bfState.idx/BOLDFACE_QS.length*100);
+
+  let stepsHtml=q.steps.map((step,i)=>`
+    <div class="bf-step">
+      <div class="bf-step-label">${i+1}.</div>
+      <input class="bf-input" id="bf-inp-${i}" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Type step ${i+1} exactly..." onkeydown="if(event.key==='Enter'){event.preventDefault();${i===q.steps.length-1?'bfCheck()':'document.getElementById(\'bf-inp-'+(i+1)+'\')?document.getElementById(\'bf-inp-'+(i+1)+'\'). focus():bfCheck()'}}">
+      <div class="bf-answer" id="bf-ans-${i}">&#10003; ${step}</div>
+    </div>`).join('');
+
+  app.innerHTML=`
+  <div class="quiz-header">
+    <button class="back-btn" onclick="goHome()">&#8592; Home</button>
+    <span class="quiz-title">KC-135R Boldface</span>
+    <span class="quiz-badge badge-bold">Boldface</span>
+  </div>
+  <div class="bf-score-bar"><div class="bf-score-fill" style="width:${pct}%"></div></div>
+  <div class="bf-stats">
+    <div class="stat"><div class="stat-val" style="color:#6b2fa0">${bfState.idx+1}/${BOLDFACE_QS.length}</div><div class="stat-lbl">Question</div></div>
+    <div class="stat"><div class="stat-val" style="color:#2d8a58">${bfState.correct}</div><div class="stat-lbl">Steps correct</div></div>
+    <div class="stat"><div class="stat-val" style="color:#c03030">${bfState.total-bfState.correct}</div><div class="stat-lbl">Steps wrong</div></div>
+  </div>
+  <div class="q-card">
+    <div class="q-meta">${q.ref?'Ref: '+q.ref:''}</div>
+    <div class="q-text" style="font-weight:500">${q.title}</div>
+    <div style="margin-bottom:.5rem;font-size:12px;color:#999">Type each step exactly as written, including punctuation and crew position. Press Enter to advance.</div>
+    ${stepsHtml}
+    <div class="actions">
+      <button class="btn" style="background:#f5eafb;color:#6b2fa0;border-color:#c9a0e8" id="bf-check-btn" onclick="bfCheck()">Check answers</button>
+      <button class="btn" style="background:#f5eafb;color:#6b2fa0;border-color:#c9a0e8;display:none" id="bf-next-btn" onclick="bfNext()">${bfState.idx<BOLDFACE_QS.length-1?'Next &rarr;':'See results'}</button>
+      <button class="btn danger" onclick="startBoldface()">&#8635; Restart</button>
+    </div>
+  </div>`;
+  // focus first input
+  const first=document.getElementById('bf-inp-0');
+  if(first)first.focus();
+}
+
+function renderBoldfaceEnd(app){
+  const total=bfState.total;
+  const pct=total?Math.round(bfState.correct/total*100):0;
+  const grade=pct===100?'Perfect — boldface complete!':pct>=80?'Good — review missed steps':pct>=60?'Keep practicing':'Needs more work';
+  const color=pct===100?'#2d8a58':pct>=80?'#6b2fa0':pct>=60?'#b06820':'#c03030';
+  app.innerHTML=`
+  <div class="quiz-header">
+    <button class="back-btn" onclick="goHome()">&#8592; Home</button>
+    <span class="quiz-title">KC-135R Boldface</span>
+  </div>
+  <div class="end-card">
+    <div style="font-size:14px;color:#888;margin-bottom:.5rem">Boldface complete &mdash; ${BOLDFACE_QS.length} procedures</div>
+    <div class="end-score" style="color:${color}">${pct}%</div>
+    <div class="end-sub">${grade}<br><span style="font-size:13px">${bfState.correct}/${total} steps correct</span></div>
+    <div class="end-actions">
+      <button class="btn" style="background:#f5eafb;color:#6b2fa0;border-color:#c9a0e8" onclick="startBoldface()">Try again</button>
+    </div>
+  </div>`;
+}
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let role=null;
+let reviewing=false;
+let state={section:"All",questions:[],idx:0,answered:null,correct:0,wrong:0,skipped:0,shuffled:false,finished:false,wrongList:[]};
+
+function getQs(r,sec,shuf){
+  const pool=r==='pilot'?PILOT_QS:BOOM_QS;
+  let qs=sec==="All"?[...pool]:pool.filter(q=>q.s===sec);
+  if(shuf){qs=[...qs];for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]];}}
+  return qs;
+}
+
+function startQuiz(){
+  state.questions=getQs(role,state.section,state.shuffled);
+  state.idx=0;state.answered=null;state.correct=0;state.wrong=0;state.skipped=0;state.finished=false;state.wrongList=[];
+  reviewing=false;
+  render();
+}
+
+function startReview(){
+  if(!state.wrongList.length)return;
+  state.questions=[...state.wrongList];
+  state.idx=0;state.answered=null;state.correct=0;state.wrong=0;state.skipped=0;state.finished=false;state.wrongList=[];
+  reviewing=true;
+  render();
+}
+
+// goHome never resets state so returning to same role resumes the quiz
+function goHome(){renderHome();}
+function selectRole(r){
+  if(r==='bold'){startBoldface();return;}
+  if(r!==role){role=r;state.section="All";startQuiz();}
+  else{render();}
+}
+function setSection(sec){state.section=sec;startQuiz();}
+function toggleShuffle(){state.shuffled=document.getElementById('shuf').checked;startQuiz();}
+function answer(i){
+  if(state.answered!==null)return;
+  state.answered=i;
+  if(i===state.questions[state.idx].a){state.correct++;}
+  else{state.wrong++;state.wrongList.push(state.questions[state.idx]);}
+  render();
+}
+
+function next(){if(state.answered===null)return;advance();}
+function advance(){
+  if(state.idx<state.questions.length-1){state.idx++;state.answered=null;render();}
+  else{state.finished=true;render();}
+}
+
+function renderHome(){
+  const hasProgress=role!==null&&state.questions.length>0&&!state.finished;
+  const pilotInProgress=hasProgress&&role==='pilot';
+  const boomInProgress=hasProgress&&role==='boom';
+  const done=state.correct+state.wrong+state.skipped;
+  const resumePilot=pilotInProgress?`<div style="font-size:11px;margin-top:.6rem;padding:3px 10px;border-radius:20px;background:#fff8e1;color:#7a5800;display:inline-block;font-weight:500">&#9654; Resume &mdash; Q${state.idx+1}/${state.questions.length}</div>`:'';
+  const resumeBoom=boomInProgress?`<div style="font-size:11px;margin-top:.6rem;padding:3px 10px;border-radius:20px;background:#fff8e1;color:#7a5800;display:inline-block;font-weight:500">&#9654; Resume &mdash; Q${state.idx+1}/${state.questions.length}</div>`:'';
+  const hint=hasProgress?'<div style="font-size:12px;color:#aaa;margin-top:.25rem">Your current quiz is paused. Select the same role to resume, or the other role to start fresh.</div>':'';
+  document.getElementById('app').innerHTML=`
+  <div class="role-screen">
+    <div>
+      <div class="role-title">KC-135R MQF Quiz</div>
+      <div class="role-sub">Master Question File &mdash; February 2021</div>
+    </div>
+    <div class="role-cards-3">
+      <div class="role-card" onclick="selectRole('pilot')" style="${pilotInProgress?'border-color:#9dbde8;':''}">
+        <div class="role-icon">&#9992;</div>
+        <div class="role-name">Pilot</div>
+        <div class="role-desc">Pilot MQF covering aircraft systems, procedures, and operations</div>
+        <div class="role-qs">121 questions &nbsp;&middot;&nbsp; 10 sections</div>
+        ${resumePilot}
+      </div>
+      <div class="role-card" onclick="selectRole('boom')" style="${boomInProgress?'border-color:#8ecfaa;':''}">
+        <div class="role-icon"><svg viewBox="0 0 210 297" width="40" height="40" xmlns="http://www.w3.org/2000/svg"><path style="fill:currentColor" d="m 98.631591,240.14741 c 0,-0.21493 -0.28766,-0.57926 -0.63924,-0.80962 -0.35158,-0.23037 -0.70974,-0.60256 -0.7959,-0.8271 -0.49181,-1.28164 -1.85279,-19.31952 -2.32647,-30.83407 l -0.0838,-2.0376 -1.27989,-1.26969 c -3.62319,-3.59431 -7.55321,-12.01225 -8.80712,-18.86448 -0.38134,-2.0839 -0.46051,-4.14163 -0.46317,-12.03854 -0.003,-8.40085 0.0826,-10.41495 0.72415,-17.06562 0.40005,-4.14735 0.77497,-7.71922 0.83318,-7.9375 0.0582,-0.21829 0.29798,-2.42094 0.53285,-4.8948 1.26147,-13.28715 1.47136,-15.07064 3.20717,-27.25208 0.49766,-3.49249 1.14466,-8.13593 1.43777,-10.31874 1.20964,-9.008379 4.9813,-32.768269 5.68051,-35.784898 l 0.13798,-0.595312 h 9.634419 c 8.9478,0 9.64405,0.033 9.76949,0.46302 0.22069,0.756523 1.33426,7.412341 2.79988,16.734901 0.44612,2.83765 0.92436,5.87375 1.06276,6.74687 0.1384,0.87313 0.38316,2.65906 0.54391,3.96875 0.32584,2.654789 0.72827,5.498809 1.85322,13.096879 1.5036,10.15548 2.61812,18.4572 3.03702,22.62186 0.2342,2.32834 0.54159,5.3049 0.68309,6.61459 0.14151,1.30968 0.48907,4.70297 0.77235,7.54062 0.28329,2.83766 0.64034,6.29047 0.79346,7.67292 1.17956,10.65007 1.39219,14.16863 1.21513,20.10833 -0.18114,6.07684 -0.64577,10.78881 -1.31753,13.36146 -1.51904,5.81757 -5.03249,12.68433 -8.1226,15.875 l -1.28122,1.32292 -0.53737,9.26041 c -0.47895,8.25367 -1.36052,19.69662 -1.75991,22.84396 -0.11599,0.91408 -0.30313,1.23769 -0.91801,1.5875 -0.42478,0.24166 -0.77308,0.5882 -0.774,0.77011 -0.001,0.25707 -1.73999,0.33072 -7.80688,0.33072 -6.707419,0 -7.805199,-0.055 -7.805199,-0.39077 z m -19.48071,-67.40667 c -7.73665,-6.68436 -65.781973,-64.50567 -69.7162009,-69.44716 -0.901402,-1.13218 -1.855706,-2.54631 -2.120674,-3.1425 -0.510004,-1.147529 -0.850508,-5.154809 -1.67273,-19.685799 -0.218206,-3.85631 -0.463676,-7.874666 -0.54549,-8.929692 L 4.9470341,69.61736 h 4.224437 4.2244379 l 3.261075,2.559294 c 4.582916,3.596677 18.001237,14.400857 31.160287,25.089667 7.55314,6.135249 12.31488,9.987579 21.0487,17.028749 8.45646,6.81758 14.51479,11.79055 15.40389,12.64426 1.05304,1.01113 1.07064,1.34641 0.35168,6.69946 -1.51207,11.2583 -3.71773,33.5856 -3.71728,37.62909 1.4e-4,1.26472 -0.10427,2.36409 -0.23203,2.44305 -0.12775,0.079 -0.81236,-0.35763 -1.52135,-0.97019 z m 52.813959,-1.98641 c -0.002,-1.56435 -0.2347,-5.34458 -0.51635,-8.40052 -0.28165,-3.05594 -0.63805,-6.92547 -0.792,-8.59896 -0.15396,-1.67349 -0.33617,-3.34036 -0.40493,-3.70416 -0.16047,-0.84903 -1.39558,-11.26405 -1.72572,-14.55209 -0.13881,-1.38245 -0.37048,-3.5163 -0.51484,-4.7419 -0.14435,-1.2256 -0.19384,-2.50176 -0.10997,-2.8359 0.0952,-0.37941 2.99884,-2.9746 7.73267,-6.91128 7.46359,-6.20678 13.8468,-11.46563 15.49174,-12.76299 0.46126,-0.36381 2.4302,-1.97115 4.3754,-3.57188 1.94521,-1.60073 5.39376,-4.43775 7.66344,-6.304489 4.25457,-3.49925 16.7642,-13.6812 28.60065,-23.27887 l 6.74687,-5.470763 4.46577,-0.0016 4.46576,-0.0016 -0.16923,3.108854 c -1.35799,24.946859 -1.44226,25.954219 -2.32526,27.796988 -1.14541,2.3904 -2.5477,3.87759 -24.95551,26.46649 -31.25116,31.50373 -46.74135,46.60891 -47.79689,46.60891 -0.12504,0 -0.22926,-1.27992 -0.2316,-2.84427 z"/></svg></div>
+        <div class="role-name">Boom Operator</div>
+        <div class="role-desc">Boom Operator MQF covering refueling, cargo, and inflight data</div>
+        <div class="role-qs">115 questions &nbsp;&middot;&nbsp; 7 sections</div>
+        ${resumeBoom}
+      </div>
+      <div class="role-card" onclick="selectRole('bold')" style="border-color:#e0d0f5;">
+        <div class="role-icon">&#9888;</div>
+        <div class="role-name">Boldface</div>
+        <div class="role-desc">Critical action procedures — type each step exactly as written</div>
+        <div class="role-qs" style="color:#6b2fa0">6 procedures &nbsp;&middot;&nbsp; type-in answers</div>
+      </div>
+    </div>
+    ${hint}
+  </div>`;
+}
+
+function render(){
+  const app=document.getElementById('app');
+  if(!role){renderHome();return;}
+  if(state.finished){renderEnd(app);return;}
+
+  const isPilot=role==='pilot';
+  const accentActive=isPilot?'active-pilot':'active-boom';
+  const primaryBtn=isPilot?'primary-pilot':'primary-boom';
+  const progressClass=isPilot?'progress-fill-pilot':'progress-fill-boom';
+  const badge=isPilot?'<span class="quiz-badge badge-pilot">Pilot</span>':'<span class="quiz-badge badge-boom">Boom Operator</span>';
+  const sections=isPilot?PILOT_SECTIONS:BOOM_SECTIONS;
+
+  const total=state.questions.length;
+  const done=state.correct+state.wrong+state.skipped;
+  const pct=total?Math.round(done/total*100):0;
+  const q=state.questions[state.idx];
+  const letters=['A','B','C','D'];
+
+  let secBtns=sections.map(s=>`<button class="sec-btn${state.section===s?' '+accentActive:''}" onclick="setSection('${s}')">${s}</button>`).join('');
+
+  let opts=q.o.map((o,i)=>{
+    let cls='opt';
+    if(state.answered!==null){
+      if(i===q.a) cls+=' correct';
+      else if(i===state.answered&&state.answered!==q.a) cls+=' wrong';
+    }
+    return `<div class="${cls}" onclick="answer(${i})"><span class="opt-letter">${letters[i]}</span><span class="opt-text">${o}</span></div>`;
+  }).join('');
+
+  let fb='';
+  if(state.answered!==null){
+    const ok=state.answered===q.a;
+    const fbMsg=ok?'&#10003; Correct!':`&#10007; Incorrect &mdash; correct answer: <strong>${letters[q.a]}. ${q.o[q.a]}</strong>`;
+    fb=`<div class="feedback ${ok?'correct':'wrong'}">
+      ${fbMsg}
+      <div class="ref">Ref: ${q.ref}</div>
+    </div>`;
+  }
+
+  app.innerHTML=`
+  <div class="quiz-header">
+    <button class="back-btn" onclick="goHome()">&#8592; Home</button>
+    <span class="quiz-title">KC-135R MQF</span>
+    ${badge}
+  </div>
+  <div class="section-select">${secBtns}</div>
+  <div class="controls">
+    <label class="shuffle-label"><input type="checkbox" id="shuf" ${state.shuffled?'checked':''} onchange="toggleShuffle()"> Shuffle</label>
+    <span class="q-counter">Q ${state.idx+1} / ${total}</span>
+  </div>
+  <div class="progress-bar"><div class="${progressClass}" style="width:${pct}%"></div></div>
+  <div class="stats">
+    <div class="stat"><div class="stat-val" style="color:#2d8a58">${state.correct}</div><div class="stat-lbl">Correct</div></div>
+    <div class="stat"><div class="stat-val" style="color:#c03030">${state.wrong}</div><div class="stat-lbl">Wrong</div></div>
+    <div class="stat"><div class="stat-val">${total-state.correct-state.wrong}</div><div class="stat-lbl">Remaining</div></div>
+    <div class="stat"><div class="stat-val">${total?Math.round(state.correct/(state.correct+state.wrong||1)*100):0}%</div><div class="stat-lbl">Score</div></div>
+  </div>
+  <div class="q-card">
+    <div class="q-meta">Q${q.n} &nbsp;&middot;&nbsp; ${q.s}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="options">${opts}</div>
+    ${fb}
+    <div class="actions">
+      <button class="btn ${primaryBtn}" onclick="next()" ${state.answered===null?'disabled':''}>Next &rarr;</button>
+      <button class="btn danger" onclick="startQuiz()">&#8635; Restart</button>
+    </div>
+  </div>`;
+}
+
+function renderEnd(app){
+  const isPilot=role==='pilot';
+  const primaryBtn=isPilot?'primary-pilot':'primary-boom';
+  const reviewColor=isPilot?'#1a56a0':'#1e6b44';
+  const reviewBorder=isPilot?'#9dbde8':'#8ecfaa';
+  const reviewBg=isPilot?'#e8f0fb':'#edf7f2';
+  const total=state.questions.length;
+  const pct=total?Math.round(state.correct/total*100):0;
+  const grade=pct>=90?'Excellent!':pct>=70?'Good job!':pct>=50?'Keep studying':'Review needed';
+  const color=pct>=90?'#2d8a58':pct>=70?'#1a56a0':pct>=50?'#b06820':'#c03030';
+  const savedWrong=[...state.wrongList];
+  const reviewBtn=savedWrong.length>0
+    ?`<button class="btn" onclick="startReview()" style="background:${reviewBg};color:${reviewColor};border-color:${reviewBorder}">Review ${savedWrong.length} wrong &#8594;</button>`
+    :'';
+  const reviewLabel=reviewing?'<div style="font-size:13px;color:#b06820;margin-bottom:.75rem;font-weight:500">&#9650; Review session complete</div>':'';
+  app.innerHTML=`
+  <div class="quiz-header">
+    <button class="back-btn" onclick="goHome()">&#8592; Home</button>
+    <span class="quiz-title">KC-135R MQF &mdash; ${isPilot?'Pilot':'Boom Operator'}</span>
+  </div>
+  <div class="end-card">
+    ${reviewLabel}
+    <div style="font-size:14px;color:#888;margin-bottom:.5rem">${reviewing?'Wrong answer review':'Quiz complete'} &mdash; ${state.section}</div>
+    <div class="end-score" style="color:${color}">${pct}%</div>
+    <div class="end-sub">${grade} &nbsp;&middot;&nbsp; ${state.correct}/${total} correct &nbsp;&middot;&nbsp; ${state.wrong} wrong</div>
+    <div class="end-actions">
+      <button class="btn ${primaryBtn}" onclick="startQuiz()">New quiz</button>
+      ${reviewBtn}
+    </div>
+  </div>`;
+}
+
+function toggleTheme(){
+  const isDark=document.body.classList.toggle('dark');
+  document.getElementById('theme-toggle').textContent=isDark?'☀':'☾';
+  localStorage.setItem('kc135-theme',isDark?'dark':'light');
+}
+// restore saved theme
+(function(){
+  const saved=localStorage.getItem('kc135-theme');
+  if(saved==='dark'){document.body.classList.add('dark');const btn=document.getElementById('theme-toggle');if(btn)btn.textContent='☀';}
+})();
+
+renderHome();
+</script>
+</body>
+</html>
